@@ -148,7 +148,7 @@ menu:
       url: "https://classroom.oceanteacher.org/tag/index.php?tc=3&tag=ioc_programme%3A%3Aobis"
       target: "_blank"
     - title: "DNA derived data publishing"
-      url: "https://docs.gbif.org/publishing-dna-derived-data/en/"
+      url: "https://manual.obis.org/dna_data.html"
       target: "_blank"
     - title: "OBIS YouTube"
       url: "https://www.youtube.com/playlist?list=PLlgUwSvpCFS4TS7ZN0fhByj_3EBZ5lXbF"
