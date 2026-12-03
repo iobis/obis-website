@@ -5,7 +5,7 @@
 <link href="/assets/maplibre-gl.css" rel="stylesheet" />
 
 <style>
-  #headermap {
+  .hero-band {
     height: 300px;
     width: 100%;
     position: relative;
@@ -22,15 +22,17 @@
     align-items: center;
     justify-content: center;
     z-index: 1;
+    padding-bottom: 60px;
   }
   .map-overlay-text {
     color: #000000;
     font-size: 2rem;
-    text-align: center;
+    text-align: left;
+    line-height: 1.15;
   }
   .message {
     background-color: rgba(255, 255, 255, 0.8);
-    padding: 0px 30px 0px 30px;
+    padding: 0;
   }
   @media (min-width: 768px) {
     .map-overlay-text {
@@ -43,15 +45,12 @@
 {% include header.html %}
 
 <div style="position: relative;">
-  <div id="headermap"></div>
+  <div class="hero-band"></div>
   <div class="map-overlay">
-    <div class="map-overlay-text">
-      <span class="message">Marine biodiversity data<br/>you can trust</span>
+    <div class="map-overlay-text container">
+      <span class="message">Open access to FAIR, reliable, and traceable<br/>marine biodiversity data</span>
     </div>
   </div>
-  <a id="headermap-explore" href="/taxon/126436" target="_blank" class="btn btn-light" style="position: absolute; bottom: 20px; right: 20px; z-index: 10;">
-    Explore this map
-  </a>
 </div>
 
 <script>
@@ -81,18 +80,24 @@
       center: [-50, 50],
       zoom: 4,
       exploreUrl: "/taxon/126436",
-      colorScale: "spectral"
+      colorScale: "spectral",
+      caption: "Where cod (genus <em>Gadus</em>) has been recorded in the North Atlantic"
     },
     {
       tileQuery: "datasetid=12a9b8a9-845a-4dba-8f64-6a6fe48cfe44",
       center: [-80.65, 25.31],
       zoom: 9.6,
       exploreUrl: "/dataset/12a9b8a9-845a-4dba-8f64-6a6fe48cfe44",
-      colorScale: "hawaii"
+      colorScale: "hawaii",
+      caption: "Records from a single dataset around the Florida Keys"
     }
   ];
+  document.addEventListener("DOMContentLoaded", function() {
+  if (!document.getElementById("headermap")) return;
   const headerMapConfig = headerMaps[Math.floor(Math.random() * headerMaps.length)];
   document.getElementById("headermap-explore").href = headerMapConfig.exploreUrl;
+  const caption = document.getElementById("headermap-caption");
+  if (caption) caption.innerHTML = headerMapConfig.caption;
 
   const map = new maplibregl.Map({
     container: 'headermap',
@@ -158,6 +163,7 @@
         }
       });
     });
+  });
 
 </script>
 

@@ -2,13 +2,30 @@
 layout: default
 ---
 
-<section class="section-highlight pt-6 pb-5">
+<style>
+  .section-search {
+    background-color: #ffffff;
+    padding-top: 0;
+    padding-bottom: 4rem;
+    margin-top: -2rem;
+    position: relative;
+    z-index: 2;
+  }
+  .section-search h2 {
+    margin-bottom: 1.5rem;
+  }
+</style>
+
+<section class="section-search">
   <div class="container">
-  {% include search_form.html centered=true %}
+    <h2>Search our data</h2>
+    {% include search_form.html %}
   </div>
 </section>
 
-<section class="section-highlight pt-0">
+{% include featured_product.html %}
+
+<section class="section-highlight">
   <div class="container">
     <h2>Featured news and stories</h2>
     {% assign filtered_posts = site.posts | sort: 'date' | reverse %}
