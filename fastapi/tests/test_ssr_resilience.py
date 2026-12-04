@@ -81,10 +81,14 @@ async def test_hang_regression_slow_dataset_does_not_block_taxon(client, monkeyp
             ]
         }
 
+    async def no_identifiers(dataset_id: str):
+        return []
+
     monkeypatch.setattr(dataset_mod, "get_metadata", slow_metadata)
     monkeypatch.setattr(dataset_mod, "get_statistics", fast_stats)
     monkeypatch.setattr(dataset_mod, "get_quality_statistics", fast_qc)
     monkeypatch.setattr(dataset_mod, "get_dataset_variables", fast_vars)
+    monkeypatch.setattr(dataset_mod, "get_alternate_identifiers", no_identifiers)
     monkeypatch.setattr(taxon_mod, "api_get", fast_taxon_api)
 
     async def timed_taxon():
@@ -140,10 +144,14 @@ async def test_graceful_degrade_when_secondary_calls_fail(client, monkeypatch):
     async def fail_vars(filters):
         return None
 
+    async def no_identifiers(dataset_id: str):
+        return []
+
     monkeypatch.setattr(dataset_mod, "get_metadata", ok_metadata)
     monkeypatch.setattr(dataset_mod, "get_statistics", fail_stats)
     monkeypatch.setattr(dataset_mod, "get_quality_statistics", fail_qc)
     monkeypatch.setattr(dataset_mod, "get_dataset_variables", fail_vars)
+    monkeypatch.setattr(dataset_mod, "get_alternate_identifiers", no_identifiers)
 
     resp = await client.get(f"/dataset/{DATASET_ID}")
     assert resp.status_code == 200
@@ -165,15 +173,66 @@ async def test_happy_path_mocked(client, monkeypatch):
     async def ok_vars(filters):
         return [{"key": "temperature|http://example.org/temp"}]
 
+    async def no_identifiers(dataset_id: str):
+        return []
+
     monkeypatch.setattr(dataset_mod, "get_metadata", ok_metadata)
     monkeypatch.setattr(dataset_mod, "get_statistics", ok_stats)
     monkeypatch.setattr(dataset_mod, "get_quality_statistics", ok_qc)
     monkeypatch.setattr(dataset_mod, "get_dataset_variables", ok_vars)
+    monkeypatch.setattr(dataset_mod, "get_alternate_identifiers", no_identifiers)
 
     resp = await client.get(f"/dataset/{DATASET_ID}")
     assert resp.status_code == 200
     assert DATASET_TITLE in resp.text
     assert "42" in resp.text
+
+
+async def test_without_dataset_url_drops_ipt_resource():
+    identifiers = [
+        "a24166fe-8c4b-4cf6-8653-646742dcf1b6",
+        "https://ipt.vliz.be/eurobis/resource?r=danishbenthicmonitoring",
+        "https://doi.org/10.17031/1629",
+    ]
+    kept = dataset_mod.visible_alternate_identifiers(
+        identifiers,
+        {
+            "id": "ec9df3b9-3b2b-4d83-881b-27bcbcd57b95",
+            "url": "http://ipt.vliz.be/eurobis/resource?r=danishbenthicmonitoring",
+        },
+    )
+    assert kept == [
+        "a24166fe-8c4b-4cf6-8653-646742dcf1b6",
+        "https://doi.org/10.17031/1629",
+    ]
+
+
+async def test_visible_alternate_identifiers_drops_obis_page():
+    dataset_id = "b91527ef-521d-4e8c-aeec-e554118a6618"
+    kept = dataset_mod.visible_alternate_identifiers(
+        [
+            f"https://obis.org/dataset/{dataset_id}",
+            f"http://www.obis.org/dataset/{dataset_id}/",
+            "https://doi.org/10.17031/1629",
+        ],
+        {"id": dataset_id, "url": "https://ipt.example.org/resource?r=example"},
+    )
+    assert kept == ["https://doi.org/10.17031/1629"]
+
+
+async def test_display_identifier_normalizes_dois():
+    assert dataset_mod.display_identifier("10.17031/knulux") == {
+        "text": "https://doi.org/10.17031/knulux",
+        "href": "https://doi.org/10.17031/knulux",
+    }
+    assert dataset_mod.display_identifier("doi:10.25494/P6/MLPA_kelpforest.9")["href"] == (
+        "https://doi.org/10.25494/P6/MLPA_kelpforest.9"
+    )
+    assert dataset_mod.display_identifier("https://dx.doi.org/10.14284/601")["href"] == (
+        "https://doi.org/10.14284/601"
+    )
+    uuid = dataset_mod.display_identifier("a24166fe-8c4b-4cf6-8653-646742dcf1b6")
+    assert uuid == {"text": "a24166fe-8c4b-4cf6-8653-646742dcf1b6", "href": None}
 
 
 async def test_api_get_raises_on_timeout(monkeypatch):
