@@ -864,3 +864,33 @@ a.meeting-badge {
     margin-left: -50px;
     margin-bottom: -0.75rem;
 }
+
+.model-panel {
+    height: 100%;
+    padding: 1.5rem;
+    background-color: var(--light-grey);
+}
+
+.model-legend-swatch {
+    display: inline-block;
+    width: 24px;
+    height: 14px;
+    margin-right: 8px;
+    background-color: var(--taxon);
+}
+
+/* ColorBrewer PuRd, as rendered by titiler */
+.model-legend-ramp {
+    height: 14px;
+    background: linear-gradient(to right, #f7f4f9, #e7e1ef, #d4b9da, #c994c7, #df65b0, #e7298a, #ce1256, #980043, #67001f);
+}
+
+.model-metrics-scroll {
+    max-height: 360px;
+    overflow: auto;
+}
+
+.model-metrics-scroll thead th {
+    position: sticky;
+    top: 0;
+}

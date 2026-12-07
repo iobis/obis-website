@@ -12,6 +12,7 @@ from country import router as country_router
 from organization import router as organization_router
 from doi import router as doi_router
 from export import router as export_router
+from models import router as models_router
 
 
 app = FastAPI()
@@ -30,3 +31,4 @@ app.include_router(organization_router, prefix="/organization")
 app.include_router(doi_router, prefix="/doi")
 app.include_router(export_router, prefix="/export")
 app.include_router(occurrence_router, prefix="/occurrence")
+app.include_router(models_router, prefix="/models")

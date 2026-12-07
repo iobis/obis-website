@@ -1901,3 +1901,393 @@ function renderMap(element, filter) {
         map.addControl(new PointsModeControl(), 'bottom-left');
     });
 }
+const TITILER_URL = "https://titiler.geo.obis.org";
+const MODEL_RANGE_RGB = [186, 72, 127]; // --taxon
+const MODEL_OCEAN_RGB = [219, 219, 220]; // map background, so the mask reads as "not modelled"
+const MODEL_FIT_REGION_BAND = 3;
+
+const MODEL_SCENARIOS = {
+    ssp126: "SSP1-2.6 (low emissions)",
+    ssp245: "SSP2-4.5 (intermediate emissions)",
+    ssp370: "SSP3-7.0 (high emissions)",
+    ssp460: "SSP4-6.0 (intermediate, unequal development)",
+    ssp585: "SSP5-8.5 (very high emissions)"
+};
+
+const MODEL_PERIODS = { dec50: "2050", dec100: "2100" };
+
+const MODEL_VARIABLES = {
+    thetao: "sea temperature",
+    tas: "air temperature",
+    siconc: "sea ice concentration",
+    bathymetry: "bathymetry",
+    so: "salinity",
+    o2: "oxygen concentration",
+    sws: "sea water speed",
+    par: "photosynthetically available radiation",
+    no3: "nitrate concentration",
+    po4: "phosphate concentration",
+    si: "silicate concentration",
+    rugosity: "seafloor rugosity",
+    distcoast: "distance to coast",
+    wavefetch: "wave fetch",
+    chl: "chlorophyll concentration"
+};
+
+async function fetchParquet(url) {
+    const { parquetReadObjects } = await import("https://cdn.jsdelivr.net/npm/hyparquet@1.34.3/+esm");
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`HTTP error ${response.status}`);
+    }
+    return await parquetReadObjects({ file: await response.arrayBuffer() });
+}
+
+function modelTileUrl(cogUrl, params) {
+    const query = new URLSearchParams(Object.assign({ url: cogUrl }, params));
+    return `${TITILER_URL}/cog/tiles/WebMercatorQuad/{z}/{x}/{y}?${query.toString()}`;
+}
+
+// titiler renders values without a colormap entry as transparent
+function modelRangeTileUrl(cogUrl, threshold) {
+    const colormap = {};
+    for (let value = threshold; value <= 100; value++) {
+        colormap[value] = [...MODEL_RANGE_RGB, 255];
+    }
+    return modelTileUrl(cogUrl, { bidx: 1, colormap: JSON.stringify(colormap), resampling: "nearest" });
+}
+
+function modelVariableName(variable) {
+    const match = variable.match(/^(.*)_(mean|min|max|range)$/);
+    const prefixes = { mean: "Mean", min: "Minimum", max: "Maximum", range: "Range of" };
+    if (match && MODEL_VARIABLES[match[1]]) return `${prefixes[match[2]]} ${MODEL_VARIABLES[match[1]]}`;
+    return MODEL_VARIABLES[variable] || variable;
+}
+
+async function renderModelViewer(element, layers) {
+    const container = document.getElementById(element);
+    if (!container) return;
+
+    const hasForecasts = Object.keys(layers.forecasts).length > 0;
+    const state = { view: "range", continuous: false, records: false, scenario: "ssp245", period: "dec50", opacity: 0.8 };
+    const options = (values) => Object.entries(values).map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
+
+    container.innerHTML = `
+        <ul class="nav nav-tabs mt-4 mb-3">
+            <li class="nav-item">
+                <button type="button" class="nav-link" data-view="range">Range</button>
+            </li>
+            <li class="nav-item" title="No abundance model is available for this species">
+                <button type="button" class="nav-link opacity-50" disabled>Abundance</button>
+            </li>
+            <li class="nav-item">
+                <button type="button" class="nav-link" data-view="forecast"${hasForecasts ? "" : " disabled"}>Forecasts</button>
+            </li>
+            <li class="nav-item ms-auto">
+                <a class="nav-link text-secondary" href="https://iobis.github.io/mpaeu_docs/understanding.html" target="_blank">Learn about models <i class="bi bi-box-arrow-up-right small"></i></a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-secondary" href="https://iobis.github.io/mpaeu_docs/" target="_blank">Documentation <i class="bi bi-box-arrow-up-right small"></i></a>
+            </li>
+        </ul>
+        <div class="row g-0">
+            <div class="col-12 col-lg-8">
+                <div class="map-container" style="height: 100%; min-height: 560px; width: 100%; position: relative;">
+                    <div id="${element}_map" style="position: absolute; inset: 0;"></div>
+                    <div id="${element}_click-message" class="map-click-message">
+                        Click the map to<br/>start interacting
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-lg-4">
+                <div class="model-panel">
+                    <h3 class="model-title mt-0"></h3>
+                    <p class="model-description text-secondary"></p>
+                    <p><a href="https://github.com/iobis/mpaeu_sdm" target="_blank">Learn more</a></p>
+                    <div class="model-forecast-controls mb-3" hidden>
+                        <label class="form-label" for="${element}_scenario">Climate scenario</label>
+                        <select id="${element}_scenario" class="form-select form-select-sm mb-2">${options(MODEL_SCENARIOS)}</select>
+                        <label class="form-label" for="${element}_period">Year</label>
+                        <select id="${element}_period" class="form-select form-select-sm">${options(MODEL_PERIODS)}</select>
+                    </div>
+                    <div class="model-legend mb-3"></div>
+                    <label class="form-label" for="${element}_opacity">Layer opacity</label>
+                    <input id="${element}_opacity" type="range" class="form-range mb-3" min="0" max="1" step="0.05" value="${state.opacity}">
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-sm model-continuous"></button>
+                        ${layers.fitocc ? `<button type="button" class="btn btn-sm model-records"></button>` : ""}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    const panel = container.querySelector(".model-panel");
+    const scenarioSelect = document.getElementById(`${element}_scenario`);
+    const periodSelect = document.getElementById(`${element}_period`);
+    scenarioSelect.value = state.scenario;
+    periodSelect.value = state.period;
+
+    let threshold, records;
+    try {
+        const [thresholds, points] = await Promise.all([
+            fetchParquet(layers.thresholds),
+            layers.fitocc ? fetchParquet(layers.fitocc) : []
+        ]);
+        threshold = Math.round(thresholds.find((row) => row.model === "ensemble").p10 * 100);
+        records = points;
+    } catch (error) {
+        container.innerHTML = "<p>Error loading the model.</p>";
+        console.error(error);
+        return;
+    }
+
+    const cogUrl = () => state.view === "range" ? layers.current : layers.forecasts[`${state.scenario}_${state.period}`];
+    const tileUrl = () => state.continuous
+        ? modelTileUrl(cogUrl(), { bidx: 1, rescale: "0,100", colormap_name: "purd" })
+        : modelRangeTileUrl(cogUrl(), threshold);
+
+    const map = new maplibregl.Map({
+        container: `${element}_map`,
+        center: [0, 25],
+        zoom: 1,
+        projection: "mercator",
+        attributionControl: false,
+        scrollZoom: false,
+        dragPan: false,
+        style: {
+            version: 8,
+            sources: {
+                land_polygons: { type: "vector", tiles: ["https://tiles.obis.org/land_tiles/{z}/{x}/{y}.pbf"], maxzoom: 14 },
+                gebco_filtered: { type: "vector", tiles: ["https://tiles.obis.org/gebco_filtered_tiles/{z}/{x}/{y}.pbf"], maxzoom: 14 },
+                prediction: { type: "raster", tiles: [tileUrl()], tileSize: 256, maxzoom: 7 },
+                mask: {
+                    type: "raster",
+                    tiles: [modelTileUrl(layers.mask, { bidx: MODEL_FIT_REGION_BAND, colormap: JSON.stringify({ 0: [...MODEL_OCEAN_RGB, 255] }), resampling: "nearest" })],
+                    tileSize: 256,
+                    maxzoom: 7
+                }
+            },
+            layers: [
+                { id: "background", type: "background", paint: { "background-color": `rgb(${MODEL_OCEAN_RGB.join(",")})` } },
+                { id: "prediction", type: "raster", source: "prediction", paint: { "raster-opacity": state.opacity, "raster-resampling": "nearest" } },
+                { id: "mask", type: "raster", source: "mask", paint: { "raster-resampling": "nearest" } },
+                { id: "land_polygons", type: "fill", source: "land_polygons", "source-layer": "land", paint: { "fill-color": "#fcfcfd", "fill-outline-color": "#6c757d" } },
+                { id: "contours", type: "line", source: "gebco_filtered", "source-layer": "gebco_filtered", paint: { "line-color": "#044062", "line-width": 0.2, "line-opacity": 0.33 } }
+            ]
+        }
+    });
+
+    map.once("click", function() {
+        map.scrollZoom.enable();
+        map.dragPan.enable();
+        document.getElementById(`${element}_click-message`).style.display = "none";
+    });
+
+    // trim outlying records so that a few of them do not set the initial extent
+    if (records.length > 0) {
+        const quantiles = (field) => {
+            const values = records.map((record) => record[field]).sort((a, b) => a - b);
+            return [values[Math.floor(values.length * 0.02)], values[Math.floor((values.length - 1) * 0.98)]];
+        };
+        const [west, east] = quantiles("decimalLongitude");
+        const [south, north] = quantiles("decimalLatitude");
+        map.fitBounds([[west, south], [east, north]], { padding: 20, animate: false });
+    }
+
+    map.on("load", function() {
+        map.addControl(new maplibregl.NavigationControl(), "top-left");
+        map.addControl(new maplibregl.FullscreenControl(), "top-left");
+        map.addControl(new maplibregl.GlobeControl(), "top-left");
+        map.addControl(new maplibregl.ScaleControl(), "bottom-right");
+        map.addSource("records", {
+            type: "geojson",
+            data: {
+                type: "FeatureCollection",
+                features: records.map((record) => ({
+                    type: "Feature",
+                    geometry: { type: "Point", coordinates: [record.decimalLongitude, record.decimalLatitude] }
+                }))
+            }
+        });
+        map.addLayer({
+            id: "records",
+            type: "circle",
+            source: "records",
+            layout: { visibility: state.records ? "visible" : "none" },
+            paint: { "circle-radius": 3, "circle-color": "#212529", "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5 }
+        });
+    });
+
+    function updatePanel() {
+        const isForecast = state.view === "forecast";
+        const period = `${MODEL_PERIODS[state.period]} under ${MODEL_SCENARIOS[state.scenario]}`;
+        const when = isForecast ? `in ${period}` : "under current conditions";
+
+        panel.querySelector(".model-title").textContent = isForecast ? "Forecast" : "Range";
+        panel.querySelector(".model-description").textContent = state.continuous
+            ? `Relative habitat suitability (0 to 100) predicted for the species ${when}. Grey ocean areas are outside the region of the model.`
+            : `Areas predicted to be suitable for the species ${when}: suitability of at least ${threshold} out of 100 (10th percentile of the training records). Grey ocean areas are outside the range or the region of the model.`;
+        panel.querySelector(".model-forecast-controls").hidden = !isForecast;
+        panel.querySelector(".model-legend").innerHTML = state.continuous
+            ? `<div class="model-legend-ramp"></div>
+               <div class="d-flex justify-content-between small"><span>0 (low)</span><span>100 (high)</span></div>`
+            : `<span class="model-legend-swatch"></span>${isForecast ? "Forecast range" : "Current range"}`;
+        panel.querySelector(".model-continuous").textContent = state.continuous ? "See as range" : "See as continuous";
+
+        const recordsButton = panel.querySelector(".model-records");
+        if (recordsButton) {
+            recordsButton.textContent = state.records ? "Hide records" : `Show records (${records.length.toLocaleString("en-US")})`;
+        }
+
+        container.querySelectorAll(".nav-link[data-view]").forEach((tab) => {
+            tab.classList.toggle("active", tab.dataset.view === state.view);
+            tab.setAttribute("aria-pressed", tab.dataset.view === state.view);
+        });
+    }
+
+    function update() {
+        updatePanel();
+        map.getSource("prediction")?.setTiles([tileUrl()]);
+    }
+
+    container.querySelectorAll(".nav-link[data-view]").forEach((tab) => {
+        tab.addEventListener("click", () => {
+            state.view = tab.dataset.view;
+            update();
+        });
+    });
+    scenarioSelect.addEventListener("change", () => {
+        state.scenario = scenarioSelect.value;
+        update();
+    });
+    periodSelect.addEventListener("change", () => {
+        state.period = periodSelect.value;
+        update();
+    });
+    panel.querySelector(".model-continuous").addEventListener("click", () => {
+        state.continuous = !state.continuous;
+        update();
+    });
+    panel.querySelector(".model-records")?.addEventListener("click", () => {
+        state.records = !state.records;
+        updatePanel();
+        if (map.getLayer("records")) {
+            map.setLayoutProperty("records", "visibility", state.records ? "visible" : "none");
+        }
+    });
+    document.getElementById(`${element}_opacity`).addEventListener("input", (event) => {
+        state.opacity = Number(event.target.value);
+        if (map.getLayer("prediction")) {
+            map.setPaintProperty("prediction", "raster-opacity", state.opacity);
+        }
+    });
+
+    updatePanel();
+}
+
+async function renderModelMetrics(element, url) {
+    const container = document.getElementById(element);
+    if (!url) {
+        container.innerHTML = "<p>No model metrics available.</p>";
+        return;
+    }
+    container.innerHTML = "<p>Loading...</p>";
+
+    const thresholds = { maxsss: "Max. sensitivity + specificity", mtp: "Minimum training presence", p10: "10th percentile training presence" };
+    const columns = [
+        ...["auc", "cbi", "pr", "prg"].map((metric) => [metric, metric, "–"]),
+        ...["tss", "spec", "sens", "kap", "fmeas", "opr", "upr"].flatMap((metric) =>
+            Object.entries(thresholds).map(([key, label]) => [`${metric}_${key}`, metric, label]))
+    ];
+
+    try {
+        // the ensemble file also holds full-data, SD and independent evaluation rows
+        const folds = (await fetchParquet(url)).filter((row) => row.what === "mean" && row.origin === "avg_fit");
+        const rows = columns.map(([column, metric, threshold]) => {
+            const values = folds.map((fold) => fold[column]).filter((value) => Number.isFinite(value));
+            if (values.length === 0) return "";
+            const mean = values.reduce((a, b) => a + b, 0) / values.length;
+            const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(values.length - 1, 1);
+            return `<tr><td>${metric.toUpperCase()}</td><td>${threshold}</td><td>${mean.toFixed(3)}</td><td>${Math.sqrt(variance).toFixed(3)}</td></tr>`;
+        }).join("");
+
+        if (!rows) {
+            container.innerHTML = "<p>No model metrics available.</p>";
+            return;
+        }
+
+        container.innerHTML = `
+            <div class="model-metrics-scroll">
+                <table class="table table-sm table-striped small">
+                    <thead><tr><th>Metric</th><th>Threshold</th><th>Mean of ${folds.length} folds</th><th>SD</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>
+        `;
+    } catch (error) {
+        container.innerHTML = "<p>Error fetching model metrics.</p>";
+        console.error(error);
+    }
+}
+
+async function renderResponseCurves(element, curvesUrl, importanceUrl) {
+    const container = document.getElementById(element);
+    if (!curvesUrl || !importanceUrl) {
+        container.innerHTML = "<p>No response curves available.</p>";
+        return;
+    }
+    container.innerHTML = "<p>Loading...</p>";
+
+    try {
+        const [curves, importance] = await Promise.all([fetchParquet(curvesUrl), fetchParquet(importanceUrl)]);
+        importance.sort((a, b) => b.mean - a.mean);
+
+        container.innerHTML = `
+            <select class="form-select form-select-sm" aria-label="Variable">
+                ${importance.map((row) => `<option value="${row.variable}">${modelVariableName(row.variable)}</option>`).join("")}
+            </select>
+            <div id="${element}_plot"></div>
+            <p class="small text-secondary">Variables are ordered by importance. Shaded areas are outside the range of the training data.</p>
+        `;
+        const select = container.querySelector("select");
+
+        const plot = (variable) => {
+            const points = curves.filter((row) => row.variable === variable).sort((a, b) => a.base - b.base);
+            const shapes = [];
+            let start = null;
+            points.forEach((point, i) => {
+                const outside = !point.in_range;
+                if (outside && start === null) start = point.base;
+                if (start !== null && (!outside || i === points.length - 1)) {
+                    const end = outside ? point.base : points[i - 1].base;
+                    shapes.push({ type: "rect", yref: "paper", x0: start, x1: end, y0: 0, y1: 1, fillcolor: "#f6f6f6", line: { width: 0 }, layer: "below" });
+                    start = null;
+                }
+            });
+
+            const data = [{
+                x: points.map((point) => point.base),
+                y: points.map((point) => point.response),
+                type: "scatter",
+                mode: "lines",
+                line: { color: "#2f6fef", width: 2 },
+                hovertemplate: "%{x:.3~f}<br>Response: %{y:.3f}<extra></extra>"
+            }];
+            const layout = {
+                shapes: shapes,
+                height: 300,
+                margin: { l: 50, r: 10, b: 40, t: 20, pad: 0 },
+                xaxis: { fixedrange: true, zeroline: false },
+                yaxis: { fixedrange: true, title: { text: "Response", standoff: 10 }, rangemode: "tozero", automargin: true }
+            };
+            Plotly.newPlot(`${element}_plot`, data, layout, { responsive: true, displayModeBar: false });
+        };
+
+        select.addEventListener("change", () => plot(select.value));
+        plot(select.value);
+    } catch (error) {
+        container.innerHTML = "<p>Error fetching response curves.</p>";
+        console.error(error);
+    }
+}
