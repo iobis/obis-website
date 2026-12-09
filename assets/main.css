@@ -892,8 +892,15 @@ a.meeting-badge {
 }
 
 .model-map {
+    height: 480px;
     border-radius: 10px;
     overflow: hidden;
+}
+
+@media (min-width: 992px) {
+    .model-map {
+        height: 600px;
+    }
 }
 
 .model-panel {

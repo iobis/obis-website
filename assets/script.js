@@ -2065,7 +2065,7 @@ async function renderModelViewer(element, filter, layers) {
         </div>
         <div class="row g-0">
             <div class="col-12 col-lg-8">
-                <div class="map-container model-map" style="height: 100%; min-height: 560px; width: 100%; position: relative;">
+                <div class="map-container model-map" style="width: 100%; position: relative;">
                     <div id="${element}_map" style="position: absolute; inset: 0;"></div>
                     <div id="${element}_click-message" class="map-click-message">
                         Click the map to<br/>start interacting
