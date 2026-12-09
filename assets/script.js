@@ -2018,6 +2018,7 @@ async function renderModelViewer(element, filter, layers) {
         threshold: "p10",
         mask: MODEL_FIT_REGION_BAND,
         advanced: false,
+        compare: false,
         continuous: false,
         scenario: "ssp245",
         period: "dec50",
@@ -2067,6 +2068,12 @@ async function renderModelViewer(element, filter, layers) {
             <div class="col-12 col-lg-8">
                 <div class="map-container model-map" style="width: 100%; position: relative;">
                     <div id="${element}_map" style="position: absolute; inset: 0;"></div>
+                    <div id="${element}_map_compare" style="position: absolute; inset: 0;" hidden></div>
+                    <div class="model-compare-divider" hidden>
+                        <div class="model-compare-grip" title="Drag to compare"><span class="model-compare-handle"><i class="bi bi-arrow-left-right"></i></span></div>
+                        <span class="model-compare-label model-compare-label-left">Current</span>
+                        <span class="model-compare-label model-compare-label-right"></span>
+                    </div>
                     <div id="${element}_click-message" class="map-click-message">
                         Click the map to<br/>start interacting
                     </div>
@@ -2113,6 +2120,10 @@ async function renderModelViewer(element, filter, layers) {
                             <select id="${element}_scenario" class="form-select form-select-sm mb-3">${options(MODEL_SCENARIOS)}</select>
                             <label class="model-label" for="${element}_period">Year</label>
                             <select id="${element}_period" class="form-select form-select-sm">${options(MODEL_PERIODS)}</select>
+                            <div class="model-switch-row mt-2">
+                                <span>Compare with current</span>
+                                ${switchButton('data-compare="toggle" aria-label="Compare with current"')}
+                            </div>
                         </div>
                         <div class="model-field">
                             <label class="model-label" for="${element}_opacity">Layer opacity <span class="model-opacity-value"></span></label>
@@ -2178,15 +2189,15 @@ async function renderModelViewer(element, filter, layers) {
         return Math.round(row[MODEL_THRESHOLDS[state.threshold].field] * 100);
     };
 
-    function tileUrl() {
+    function tileUrl(view) {
         if (state.model === "thermal") {
-            const band = state.view === "range"
+            const band = view === "range"
                 ? 1
                 : 2 + Object.keys(MODEL_SCENARIOS).indexOf(state.scenario) * 2 + Object.keys(MODEL_PERIODS).indexOf(state.period);
             return modelTileUrl(layers.thermal, { bidx: band, colormap: JSON.stringify({ 1: [...MODEL_THERMAL_RGB, 255] }), resampling: "nearest" });
         }
         const method = currentMethod();
-        const cogUrl = state.view === "range" ? method.current : method.forecasts[`${state.scenario}_${state.period}`];
+        const cogUrl = view === "range" ? method.current : method.forecasts[`${state.scenario}_${state.period}`];
         return state.continuous
             ? modelTileUrl(cogUrl, { bidx: 1, rescale: "0,100", colormap_name: "purd" })
             : modelRangeTileUrl(cogUrl, thresholdValue());
@@ -2205,53 +2216,27 @@ async function renderModelViewer(element, filter, layers) {
         return `https://api.obis.org/occurrence/tile/{x}/{y}/{z}.mvt?${params.toString()}`;
     }
 
-    const map = new maplibregl.Map({
-        container: `${element}_map`,
-        center: [0, 25],
-        zoom: 1,
-        projection: "mercator",
-        attributionControl: false,
-        scrollZoom: false,
-        dragPan: false,
-        style: {
-            version: 8,
-            sources: {
-                land_polygons: { type: "vector", tiles: ["https://tiles.obis.org/land_tiles/{z}/{x}/{y}.pbf"], maxzoom: 14 },
-                gebco_filtered: { type: "vector", tiles: ["https://tiles.obis.org/gebco_filtered_tiles/{z}/{x}/{y}.pbf"], maxzoom: 14 },
-                prediction: { type: "raster", tiles: [tileUrl()], tileSize: 256, maxzoom: 7 },
-                mask: { type: "raster", tiles: [maskTileUrl()], tileSize: 256, maxzoom: 7 }
-            },
-            layers: [
-                { id: "background", type: "background", paint: { "background-color": `rgb(${MODEL_OCEAN_RGB.join(",")})` } },
-                { id: "prediction", type: "raster", source: "prediction", paint: { "raster-opacity": state.opacity, "raster-resampling": "nearest" } },
-                { id: "mask", type: "raster", source: "mask", paint: { "raster-resampling": "nearest" } },
-                { id: "land_polygons", type: "fill", source: "land_polygons", "source-layer": "land", paint: { "fill-color": "#fcfcfd", "fill-outline-color": "#6c757d" } },
-                { id: "contours", type: "line", source: "gebco_filtered", "source-layer": "gebco_filtered", paint: { "line-color": "#044062", "line-width": 0.2, "line-opacity": 0.33 } }
-            ]
-        }
-    });
+    const mapContainer = container.querySelector(".model-map");
+    const dividerElement = mapContainer.querySelector(".model-compare-divider");
+    let primary, secondary;
+    let interactive = false;
+    let compareRatio = 0.5;
 
-    map.once("click", function() {
-        map.scrollZoom.enable();
-        map.dragPan.enable();
+    const comparing = () => state.view === "forecast" && state.compare;
+    const viewFor = (instance) => instance.role === "secondary" ? "forecast" : (comparing() ? "range" : state.view);
+
+    function enableInteraction() {
+        interactive = true;
+        [primary, secondary].filter(Boolean).forEach((instance) => {
+            instance.map.scrollZoom.enable();
+            instance.map.dragPan.enable();
+        });
         document.getElementById(`${element}_click-message`).style.display = "none";
-    });
-
-    // trim outlying records so that a few of them do not set the initial extent
-    if (records.length > 0) {
-        const quantiles = (name) => {
-            const values = records.map((record) => record[name]).sort((a, b) => a - b);
-            return [values[Math.floor(values.length * 0.02)], values[Math.floor((values.length - 1) * 0.98)]];
-        };
-        const [west, east] = quantiles("decimalLongitude");
-        const [south, north] = quantiles("decimalLatitude");
-        map.fitBounds([[west, south], [east, north]], { padding: 20, animate: false });
     }
 
-    let mapReady = false;
-
-    function syncRecords() {
-        if (!mapReady) return;
+    function syncRecords(instance) {
+        if (!instance.ready) return;
+        const map = instance.map;
         if (state.obisRecords && !map.getSource("obis-records")) {
             map.addSource("obis-records", { type: "vector", tiles: [obisTileUrl()], scheme: "xyz" });
             map.addLayer({
@@ -2268,30 +2253,149 @@ async function renderModelViewer(element, filter, layers) {
         map.setLayoutProperty("training-records", "visibility", state.trainingRecords && state.model === "sdm" ? "visible" : "none");
     }
 
-    map.on("load", function() {
-        map.addControl(new maplibregl.NavigationControl(), "top-left");
-        map.addControl(new maplibregl.FullscreenControl(), "top-left");
-        map.addControl(new maplibregl.GlobeControl(), "top-left");
-        map.addControl(new maplibregl.ScaleControl(), "bottom-right");
-        map.addSource("training-records", {
-            type: "geojson",
-            data: {
-                type: "FeatureCollection",
-                features: records.map((record) => ({
-                    type: "Feature",
-                    geometry: { type: "Point", coordinates: [record.decimalLongitude, record.decimalLatitude] }
-                }))
+    function buildMap(containerId, role, camera) {
+        const instance = { role: role, ready: false, loadedMask: state.mask };
+        instance.map = new maplibregl.Map(Object.assign({
+            container: containerId,
+            center: [0, 25],
+            zoom: 1,
+            projection: "mercator",
+            attributionControl: false,
+            scrollZoom: interactive,
+            dragPan: interactive,
+            style: {
+                version: 8,
+                sources: {
+                    land_polygons: { type: "vector", tiles: ["https://tiles.obis.org/land_tiles/{z}/{x}/{y}.pbf"], maxzoom: 14 },
+                    gebco_filtered: { type: "vector", tiles: ["https://tiles.obis.org/gebco_filtered_tiles/{z}/{x}/{y}.pbf"], maxzoom: 14 },
+                    prediction: { type: "raster", tiles: [tileUrl(viewFor(instance))], tileSize: 256, maxzoom: 7 },
+                    mask: { type: "raster", tiles: [maskTileUrl()], tileSize: 256, maxzoom: 7 }
+                },
+                layers: [
+                    { id: "background", type: "background", paint: { "background-color": `rgb(${MODEL_OCEAN_RGB.join(",")})` } },
+                    { id: "prediction", type: "raster", source: "prediction", paint: { "raster-opacity": state.opacity, "raster-resampling": "nearest" } },
+                    { id: "mask", type: "raster", source: "mask", paint: { "raster-resampling": "nearest" } },
+                    { id: "land_polygons", type: "fill", source: "land_polygons", "source-layer": "land", paint: { "fill-color": "#fcfcfd", "fill-outline-color": "#6c757d" } },
+                    { id: "contours", type: "line", source: "gebco_filtered", "source-layer": "gebco_filtered", paint: { "line-color": "#044062", "line-width": 0.2, "line-opacity": 0.33 } }
+                ]
             }
+        }, camera));
+        const map = instance.map;
+
+        map.once("click", enableInteraction);
+
+        map.on("load", function() {
+            if (role === "primary") {
+                map.addControl(new maplibregl.NavigationControl(), "top-left");
+                map.addControl(new maplibregl.FullscreenControl(), "top-left");
+                map.addControl(new maplibregl.GlobeControl(), "top-left");
+                map.addControl(new maplibregl.ScaleControl(), "bottom-left");
+            }
+            map.addSource("training-records", {
+                type: "geojson",
+                data: {
+                    type: "FeatureCollection",
+                    features: records.map((record) => ({
+                        type: "Feature",
+                        geometry: { type: "Point", coordinates: [record.decimalLongitude, record.decimalLatitude] }
+                    }))
+                }
+            });
+            map.addLayer({
+                id: "training-records",
+                type: "circle",
+                source: "training-records",
+                layout: { visibility: "none" },
+                paint: { "circle-radius": 3, "circle-color": "#212529", "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5 }
+            });
+            instance.ready = true;
+            syncRecords(instance);
         });
-        map.addLayer({
-            id: "training-records",
-            type: "circle",
-            source: "training-records",
-            layout: { visibility: "none" },
-            paint: { "circle-radius": 3, "circle-color": "#212529", "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5 }
-        });
-        mapReady = true;
-        syncRecords();
+
+        return instance;
+    }
+
+    function refreshMap(instance) {
+        const map = instance.map;
+        map.getSource("prediction")?.setTiles([tileUrl(viewFor(instance))]);
+        if (state.mask !== 0 && state.mask !== instance.loadedMask) {
+            map.getSource("mask")?.setTiles([maskTileUrl()]);
+            instance.loadedMask = state.mask;
+        }
+        if (map.getLayer("mask")) {
+            map.setLayoutProperty("mask", "visibility", state.mask === 0 ? "none" : "visible");
+        }
+        syncRecords(instance);
+    }
+
+    const cameraOf = (map) => ({ center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() });
+
+    function layoutCompare() {
+        const width = mapContainer.clientWidth;
+        const position = Math.min(Math.max(compareRatio * width, 70), width - 20);
+        primary.map.getContainer().style.clipPath = comparing() ? `inset(0 ${width - position}px 0 0)` : "";
+        if (secondary) {
+            secondary.map.getContainer().style.clipPath = `inset(0 0 0 ${position}px)`;
+        }
+        dividerElement.style.left = `${position}px`;
+    }
+
+    function updateCompare() {
+        const active = comparing();
+        document.getElementById(`${element}_map_compare`).hidden = !active;
+        dividerElement.hidden = !active;
+
+        if (active && !secondary) {
+            secondary = buildMap(`${element}_map_compare`, "secondary", Object.assign(cameraOf(primary.map), { projection: (primary.map.getProjection() || {}).type || "mercator" }));
+
+            // each map mirrors the other, and the flag stops them from echoing forever
+            let mirroring = false;
+            [[primary.map, secondary.map], [secondary.map, primary.map]].forEach(([from, to]) => {
+                from.on("move", () => {
+                    if (mirroring || !comparing()) return;
+                    mirroring = true;
+                    to.jumpTo(cameraOf(from));
+                    mirroring = false;
+                });
+            });
+            primary.map.on("projectiontransition", (event) => {
+                secondary.map.setProjection({ type: event.newProjection });
+            });
+        } else if (active) {
+            secondary.map.resize();
+            secondary.map.jumpTo(cameraOf(primary.map));
+        }
+        layoutCompare();
+    }
+
+    primary = buildMap(`${element}_map`, "primary");
+
+    // trim outlying records so that a few of them do not set the initial extent
+    if (records.length > 0) {
+        const quantiles = (name) => {
+            const values = records.map((record) => record[name]).sort((a, b) => a - b);
+            return [values[Math.floor(values.length * 0.02)], values[Math.floor((values.length - 1) * 0.98)]];
+        };
+        const [west, east] = quantiles("decimalLongitude");
+        const [south, north] = quantiles("decimalLatitude");
+        primary.map.fitBounds([[west, south], [east, north]], { padding: 20, animate: false });
+    }
+
+    new ResizeObserver(() => layoutCompare()).observe(mapContainer);
+
+    const grip = dividerElement.querySelector(".model-compare-grip");
+    const moveDivider = (event) => {
+        const bounds = mapContainer.getBoundingClientRect();
+        compareRatio = (event.clientX - bounds.left) / bounds.width;
+        layoutCompare();
+    };
+    grip.addEventListener("pointerdown", (event) => {
+        grip.setPointerCapture(event.pointerId);
+        grip.addEventListener("pointermove", moveDivider);
+    });
+    grip.addEventListener("pointerup", (event) => {
+        grip.releasePointerCapture(event.pointerId);
+        grip.removeEventListener("pointermove", moveDivider);
     });
 
     function thermalStats() {
@@ -2321,12 +2425,15 @@ async function renderModelViewer(element, filter, layers) {
             description = `Areas predicted as suitable for the species ${when}: suitability of at least ${thresholdValue()} out of 100 (${MODEL_THRESHOLDS[state.threshold].description}).`;
         }
 
+        if (comparing()) description += " Drag the divider to compare with current conditions.";
+
         panel.querySelector(".model-title").textContent = isForecast ? "Forecast" : "Range";
         panel.querySelector(".model-description").textContent = description;
+        container.querySelector(".model-compare-label-right").textContent = `${MODEL_PERIODS[state.period]} · ${MODEL_SCENARIOS[state.scenario].split(" (")[0]}`;
         panel.querySelector(".model-legend").innerHTML = isSdm && state.continuous
             ? `<div class="model-legend-ramp"></div>
                <div class="d-flex justify-content-between small text-secondary"><span>0 (low)</span><span>100 (high)</span></div>`
-            : `<span class="model-legend-swatch" style="background-color: rgb(${(isSdm ? MODEL_RANGE_RGB : MODEL_THERMAL_RGB).join(",")});"></span>${isForecast ? "Forecast range" : "Current range"}`;
+            : `<span class="model-legend-swatch" style="background-color: rgb(${(isSdm ? MODEL_RANGE_RGB : MODEL_THERMAL_RGB).join(",")});"></span>${comparing() ? "Range" : isForecast ? "Forecast range" : "Current range"}`;
 
         const stats = isSdm ? null : thermalStats();
         const statsElement = panel.querySelector(".model-stats");
@@ -2371,6 +2478,7 @@ async function renderModelViewer(element, filter, layers) {
         });
         panel.querySelectorAll("[data-filter]").forEach((button) => setSwitch(button, mapFilterState[button.dataset.filter]));
         setSwitch(container.querySelector("[data-advanced]"), state.advanced);
+        setSwitch(panel.querySelector("[data-compare]"), state.compare);
 
         container.querySelectorAll(".model-type").forEach((button) => {
             button.classList.toggle("is-active", button.dataset.model === state.model);
@@ -2382,19 +2490,10 @@ async function renderModelViewer(element, filter, layers) {
         container.querySelector('.nav-link[data-view="forecast"]').disabled = !hasForecasts || !canForecast;
     }
 
-    let loadedMask = state.mask;
-
     function update() {
         updatePanel();
-        map.getSource("prediction")?.setTiles([tileUrl()]);
-        if (state.mask !== 0 && state.mask !== loadedMask) {
-            map.getSource("mask")?.setTiles([maskTileUrl()]);
-            loadedMask = state.mask;
-        }
-        if (map.getLayer("mask")) {
-            map.setLayoutProperty("mask", "visibility", state.mask === 0 ? "none" : "visible");
-        }
-        syncRecords();
+        updateCompare();
+        [primary, comparing() ? secondary : null].filter(Boolean).forEach(refreshMap);
     }
 
     container.querySelectorAll(".nav-link[data-view]").forEach((tab) => {
@@ -2434,6 +2533,10 @@ async function renderModelViewer(element, filter, layers) {
         update();
         document.dispatchEvent(new CustomEvent("model-advanced-change", { detail: { advanced: state.advanced } }));
     });
+    panel.querySelector("[data-compare]").addEventListener("click", () => {
+        state.compare = !state.compare;
+        update();
+    });
     panel.querySelectorAll("[data-display]").forEach((button) => {
         button.addEventListener("click", () => {
             state.continuous = button.dataset.display === "continuous";
@@ -2457,15 +2560,19 @@ async function renderModelViewer(element, filter, layers) {
         button.addEventListener("click", () => {
             mapFilterState[button.dataset.filter] = !mapFilterState[button.dataset.filter];
             updatePanel();
-            map.getSource("obis-records")?.setTiles([obisTileUrl()]);
+            [primary, secondary].filter(Boolean).forEach((instance) => {
+                instance.map.getSource("obis-records")?.setTiles([obisTileUrl()]);
+            });
         });
     });
     opacitySlider.addEventListener("input", (event) => {
         state.opacity = Number(event.target.value);
         updatePanel();
-        if (map.getLayer("prediction")) {
-            map.setPaintProperty("prediction", "raster-opacity", state.opacity);
-        }
+        [primary, secondary].filter(Boolean).forEach((instance) => {
+            if (instance.map.getLayer("prediction")) {
+                instance.map.setPaintProperty("prediction", "raster-opacity", state.opacity);
+            }
+        });
     });
 
     updatePanel();
