@@ -1917,7 +1917,47 @@ const MODEL_SCENARIOS = {
 
 const MODEL_PERIODS = { dec50: "2050", dec100: "2100" };
 
-const MODEL_THRESHOLDS = { p10: "10th percentile training presence", mtp: "minimum training presence" };
+const MODEL_THRESHOLDS = {
+    p10: { label: "P10", field: "p10", description: "10th percentile training presence" },
+    mtp: { label: "MTP", field: "mtp", description: "minimum training presence" },
+    mss: { label: "MSS", field: "max_spec_sens", description: "maximum sensitivity plus specificity", advanced: true }
+};
+
+// the index is the band in the mask file
+const MODEL_MASKS = [
+    { label: "No mask", description: "Predictions are shown everywhere, including areas outside the region used to fit the model." },
+    { label: "Native ecoregions", description: "Limited to the marine realms where the species has documented occurrence records." },
+    { label: "Fit ecoregions", description: "Native ecoregions plus their immediate neighbours: the area the model was trained over." },
+    { label: "Fit region", description: "The geographic extent of the environmental data used to fit the model." },
+    { label: "Fit region (max depth)", description: "Fit region, further limited to the depth range of the species records." },
+    { label: "Convex hull", description: "The smallest convex polygon enclosing every record used to fit the model." },
+    { label: "Min. bounding circle", description: "The smallest circle enclosing every record used to fit the model." },
+    { label: "Buffer 100 km", description: "A 100 km buffer around every record used to fit the model." }
+];
+
+const MODEL_BASIC_METRICS = [
+    {
+        column: "cbi",
+        name: "Continuous Boyce index (CBI)",
+        text: "Checks that the areas rated as more suitable really hold more records. Above 0 is better than random, 1 is perfect.",
+        min: -1, max: 1, reference: 0,
+        ratings: [[0.8, "Excellent"], [0.5, "Good"], [0.3, "Fair"]]
+    },
+    {
+        column: "auc",
+        name: "Area under the curve (AUC)",
+        text: "How well the model tells places where the species occurs from places where it does not. 0.5 is no better than chance, 1 is perfect.",
+        min: 0, max: 1, reference: 0.5,
+        ratings: [[0.9, "Excellent"], [0.8, "Good"], [0.7, "Fair"]]
+    },
+    {
+        column: "tss_p10",
+        name: "True skill statistic (TSS)",
+        text: "Balance between correctly predicting presences and absences, using the P10 threshold. Above 0 is better than random, 1 is perfect.",
+        min: -1, max: 1, reference: 0,
+        ratings: [[0.8, "Excellent"], [0.6, "Good"], [0.4, "Fair"]]
+    }
+];
 
 const MODEL_VARIABLES = {
     thetao: "sea temperature",
@@ -1976,6 +2016,8 @@ async function renderModelViewer(element, filter, layers) {
         view: "range",
         method: (layers.methods.find((method) => method.id === "ensemble") || layers.methods[0] || {}).id,
         threshold: "p10",
+        mask: MODEL_FIT_REGION_BAND,
+        advanced: false,
         continuous: false,
         scenario: "ssp245",
         period: "dec50",
@@ -2011,9 +2053,15 @@ async function renderModelViewer(element, filter, layers) {
                 <a class="nav-link text-secondary" href="https://iobis.github.io/mpaeu_docs/" target="_blank">Documentation <i class="bi bi-box-arrow-up-right small"></i></a>
             </li>
         </ul>
-        <div class="model-types mb-3"${hasSdm && hasThermal ? "" : " hidden"}>
-            <button type="button" class="badge model-type" data-model="sdm">Species distribution model</button>
-            <button type="button" class="badge model-type" data-model="thermal">Thermal range</button>
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+            <div class="model-types"${hasSdm && hasThermal ? "" : " hidden"}>
+                <button type="button" class="badge model-type" data-model="sdm">Species distribution model</button>
+                <button type="button" class="badge model-type" data-model="thermal">Thermal range</button>
+            </div>
+            <div class="model-advanced ms-auto">
+                <span>Show advanced options</span>
+                ${switchButton('data-advanced="toggle" aria-label="Show advanced options"')}
+            </div>
         </div>
         <div class="row g-0">
             <div class="col-12 col-lg-8">
@@ -2049,9 +2097,16 @@ async function renderModelViewer(element, filter, layers) {
                         <div class="model-field" data-field="threshold">
                             <span class="model-label">Threshold</span>
                             <div class="model-segmented">
-                                <button type="button" data-threshold="p10" title="10th percentile training presence">P10</button>
-                                <button type="button" data-threshold="mtp" title="Minimum training presence">MTP</button>
+                                ${Object.entries(MODEL_THRESHOLDS).map(([key, threshold]) => `
+                                <button type="button" data-threshold="${key}" title="${threshold.description}"${threshold.advanced ? " hidden" : ""}>${threshold.label}</button>`).join("")}
                             </div>
+                        </div>
+                        <div class="model-field" data-field="mask" hidden>
+                            <label class="model-label" for="${element}_mask">Mask</label>
+                            <select id="${element}_mask" class="form-select form-select-sm">
+                                ${MODEL_MASKS.map((mask, band) => `<option value="${band}">${mask.label}</option>`).join("")}
+                            </select>
+                            <p class="model-hint"></p>
                         </div>
                         <div class="model-field" data-field="forecast">
                             <label class="model-label" for="${element}_scenario">Climate scenario</label>
@@ -2094,10 +2149,12 @@ async function renderModelViewer(element, filter, layers) {
     const methodSelect = document.getElementById(`${element}_method`);
     const scenarioSelect = document.getElementById(`${element}_scenario`);
     const periodSelect = document.getElementById(`${element}_period`);
+    const maskSelect = document.getElementById(`${element}_mask`);
     const opacitySlider = document.getElementById(`${element}_opacity`);
     scenarioSelect.value = state.scenario;
     periodSelect.value = state.period;
     methodSelect.value = state.method;
+    maskSelect.value = state.mask;
 
     let thresholds = [];
     let records = [];
@@ -2118,7 +2175,7 @@ async function renderModelViewer(element, filter, layers) {
 
     const thresholdValue = () => {
         const row = thresholds.find((r) => r.model === currentMethod().thresholdModel) || thresholds.find((r) => r.model === "ensemble");
-        return Math.round(row[state.threshold] * 100);
+        return Math.round(row[MODEL_THRESHOLDS[state.threshold].field] * 100);
     };
 
     function tileUrl() {
@@ -2134,6 +2191,12 @@ async function renderModelViewer(element, filter, layers) {
             ? modelTileUrl(cogUrl, { bidx: 1, rescale: "0,100", colormap_name: "purd" })
             : modelRangeTileUrl(cogUrl, thresholdValue());
     }
+
+    const maskTileUrl = () => modelTileUrl(layers.mask, {
+        bidx: state.mask || MODEL_FIT_REGION_BAND,
+        colormap: JSON.stringify({ 0: [...MODEL_OCEAN_RGB, 255] }),
+        resampling: "nearest"
+    });
 
     function obisTileUrl() {
         const params = new URLSearchParams(buildMapQueryParams(filter, mapFilterState));
@@ -2156,12 +2219,7 @@ async function renderModelViewer(element, filter, layers) {
                 land_polygons: { type: "vector", tiles: ["https://tiles.obis.org/land_tiles/{z}/{x}/{y}.pbf"], maxzoom: 14 },
                 gebco_filtered: { type: "vector", tiles: ["https://tiles.obis.org/gebco_filtered_tiles/{z}/{x}/{y}.pbf"], maxzoom: 14 },
                 prediction: { type: "raster", tiles: [tileUrl()], tileSize: 256, maxzoom: 7 },
-                mask: {
-                    type: "raster",
-                    tiles: [modelTileUrl(layers.mask, { bidx: MODEL_FIT_REGION_BAND, colormap: JSON.stringify({ 0: [...MODEL_OCEAN_RGB, 255] }), resampling: "nearest" })],
-                    tileSize: 256,
-                    maxzoom: 7
-                }
+                mask: { type: "raster", tiles: [maskTileUrl()], tileSize: 256, maxzoom: 7 }
             },
             layers: [
                 { id: "background", type: "background", paint: { "background-color": `rgb(${MODEL_OCEAN_RGB.join(",")})` } },
@@ -2260,7 +2318,7 @@ async function renderModelViewer(element, filter, layers) {
         } else if (state.continuous) {
             description = `Relative habitat suitability (0 to 100) predicted by the ${currentMethod().label.toLowerCase()} model ${when}.`;
         } else {
-            description = `Areas predicted as suitable for the species ${when}: suitability of at least ${thresholdValue()} out of 100 (${MODEL_THRESHOLDS[state.threshold]}).`;
+            description = `Areas predicted as suitable for the species ${when}: suitability of at least ${thresholdValue()} out of 100 (${MODEL_THRESHOLDS[state.threshold].description}).`;
         }
 
         panel.querySelector(".model-title").textContent = isForecast ? "Forecast" : "Range";
@@ -2284,6 +2342,15 @@ async function renderModelViewer(element, filter, layers) {
         field("display").hidden = !isSdm;
         field("threshold").hidden = !isSdm || state.continuous;
         field("forecast").hidden = !isForecast;
+        panel.querySelector('[data-field="mask"] .model-hint').textContent = MODEL_MASKS[state.mask].description;
+        maskSelect.value = state.mask;
+        document.querySelectorAll(".model-advanced-only").forEach((element) => {
+            element.hidden = !state.advanced;
+        });
+        panel.querySelector('[data-field="mask"]').hidden = !state.advanced;
+        panel.querySelectorAll("[data-threshold]").forEach((button) => {
+            button.hidden = MODEL_THRESHOLDS[button.dataset.threshold].advanced && !state.advanced;
+        });
         field("training").hidden = !isSdm || records.length === 0;
         panel.querySelector(".model-count").textContent = `(${records.length.toLocaleString("en-US")})`;
         panel.querySelector(".model-filters").hidden = !state.obisRecords;
@@ -2303,6 +2370,7 @@ async function renderModelViewer(element, filter, layers) {
             setSwitch(button, state[`${button.dataset.record}Records`]);
         });
         panel.querySelectorAll("[data-filter]").forEach((button) => setSwitch(button, mapFilterState[button.dataset.filter]));
+        setSwitch(container.querySelector("[data-advanced]"), state.advanced);
 
         container.querySelectorAll(".model-type").forEach((button) => {
             button.classList.toggle("is-active", button.dataset.model === state.model);
@@ -2314,9 +2382,18 @@ async function renderModelViewer(element, filter, layers) {
         container.querySelector('.nav-link[data-view="forecast"]').disabled = !hasForecasts || !canForecast;
     }
 
+    let loadedMask = state.mask;
+
     function update() {
         updatePanel();
         map.getSource("prediction")?.setTiles([tileUrl()]);
+        if (state.mask !== 0 && state.mask !== loadedMask) {
+            map.getSource("mask")?.setTiles([maskTileUrl()]);
+            loadedMask = state.mask;
+        }
+        if (map.getLayer("mask")) {
+            map.setLayoutProperty("mask", "visibility", state.mask === 0 ? "none" : "visible");
+        }
         syncRecords();
     }
 
@@ -2343,6 +2420,19 @@ async function renderModelViewer(element, filter, layers) {
     periodSelect.addEventListener("change", () => {
         state.period = periodSelect.value;
         update();
+    });
+    maskSelect.addEventListener("change", () => {
+        state.mask = Number(maskSelect.value);
+        update();
+    });
+    container.querySelector("[data-advanced]").addEventListener("click", () => {
+        state.advanced = !state.advanced;
+        if (!state.advanced) {
+            if (MODEL_THRESHOLDS[state.threshold].advanced) state.threshold = "p10";
+            state.mask = MODEL_FIT_REGION_BAND;
+        }
+        update();
+        document.dispatchEvent(new CustomEvent("model-advanced-change", { detail: { advanced: state.advanced } }));
     });
     panel.querySelectorAll("[data-display]").forEach((button) => {
         button.addEventListener("click", () => {
@@ -2396,34 +2486,78 @@ async function renderModelMetrics(element, url) {
             Object.entries(thresholds).map(([key, label]) => [`${metric}_${key}`, metric, label]))
     ];
 
+    let folds;
     try {
         // the ensemble file also holds full-data, SD and independent evaluation rows
-        const folds = (await fetchParquet(url)).filter((row) => row.what === "mean" && row.origin === "avg_fit");
-        const rows = columns.map(([column, metric, threshold]) => {
-            const values = folds.map((fold) => fold[column]).filter((value) => Number.isFinite(value));
-            if (values.length === 0) return "";
-            const mean = values.reduce((a, b) => a + b, 0) / values.length;
-            const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(values.length - 1, 1);
-            return `<tr><td>${metric.toUpperCase()}</td><td>${threshold}</td><td>${mean.toFixed(3)}</td><td>${Math.sqrt(variance).toFixed(3)}</td></tr>`;
+        folds = (await fetchParquet(url)).filter((row) => row.what === "mean" && row.origin === "avg_fit");
+    } catch (error) {
+        container.innerHTML = "<p>Error fetching model metrics.</p>";
+        console.error(error);
+        return;
+    }
+
+    const summarize = (column) => {
+        const values = folds.map((fold) => fold[column]).filter((value) => Number.isFinite(value));
+        if (values.length === 0) return null;
+        const mean = values.reduce((a, b) => a + b, 0) / values.length;
+        const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(values.length - 1, 1);
+        return { mean: mean, sd: Math.sqrt(variance) };
+    };
+
+    function drawBasic() {
+        const rows = MODEL_BASIC_METRICS.map((metric) => {
+            const summary = summarize(metric.column);
+            if (!summary) return "";
+            const rating = (metric.ratings.find(([minimum]) => summary.mean >= minimum) || [0, "Poor"])[1];
+            const position = (value) => `${Math.min(Math.max((value - metric.min) / (metric.max - metric.min), 0), 1) * 100}%`;
+            return `
+                <div class="model-metric">
+                    <div class="d-flex justify-content-between align-items-baseline">
+                        <span class="model-metric-name">${metric.name}</span>
+                        <span><strong>${summary.mean.toFixed(2)}</strong> <span class="text-secondary small">± ${summary.sd.toFixed(2)}</span></span>
+                    </div>
+                    <div class="model-metric-bar" role="img" aria-label="${metric.name}: ${summary.mean.toFixed(2)}, ${rating}">
+                        <div class="model-metric-fill" style="width: ${position(summary.mean)};"></div>
+                        <div class="model-metric-reference" style="left: ${position(metric.reference)};"></div>
+                    </div>
+                    <div class="d-flex gap-2 align-items-baseline">
+                        <span class="model-metric-rating">${rating}</span>
+                        <span class="model-metric-text">${metric.text}</span>
+                    </div>
+                </div>`;
         }).join("");
 
-        if (!rows) {
-            container.innerHTML = "<p>No model metrics available.</p>";
-            return;
-        }
+        container.innerHTML = rows
+            ? `${rows}<p class="model-curve-note">Averages (± standard deviation) over ${folds.length} cross-validation folds of the ensemble model. The line in each bar marks the level of a random model. Show the advanced options for all the metrics.</p>`
+            : "<p>No model metrics available.</p>";
+    }
 
-        container.innerHTML = `
-            <div class="model-metrics-scroll">
+    function drawAdvanced() {
+        const rows = columns.map(([column, metric, threshold]) => {
+            const summary = summarize(column);
+            return summary
+                ? `<tr><td>${metric.toUpperCase()}</td><td>${threshold}</td><td>${summary.mean.toFixed(3)}</td><td>${summary.sd.toFixed(3)}</td></tr>`
+                : "";
+        }).join("");
+
+        container.innerHTML = rows
+            ? `<div class="model-metrics-scroll">
                 <table class="table table-sm table-striped small">
                     <thead><tr><th>Metric</th><th>Threshold</th><th>Mean of ${folds.length} folds</th><th>SD</th></tr></thead>
                     <tbody>${rows}</tbody>
                 </table>
-            </div>
-        `;
-    } catch (error) {
-        container.innerHTML = "<p>Error fetching model metrics.</p>";
-        console.error(error);
+            </div>`
+            : "<p>No model metrics available.</p>";
     }
+
+    drawBasic();
+    document.addEventListener("model-advanced-change", (event) => {
+        if (event.detail.advanced) {
+            drawAdvanced();
+        } else {
+            drawBasic();
+        }
+    });
 }
 
 async function renderResponseCurves(element, curvesUrl, importanceUrl) {
