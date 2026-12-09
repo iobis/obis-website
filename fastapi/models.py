@@ -28,7 +28,13 @@ SCENARIOS = {
 
 PERIODS = {"dec50": "2050", "dec100": "2100"}
 
-METHODS = ["ensemble", "maxent", "rf_classification_ds", "xgboost"]
+# asset name -> (label, model name in the thresholds file)
+METHODS = {
+    "ensemble": ("Ensemble", "ensemble"),
+    "maxent": ("Maxent", "maxent"),
+    "rf_classification_ds": ("Random forest", "rf"),
+    "xgboost": ("XGBoost", "xgboost"),
+}
 
 
 def unbox(value):
@@ -54,16 +60,29 @@ def get_layers(assets):
     def href(key):
         return assets.get(key, {}).get("href")
 
-    forecasts = {}
-    for scenario in SCENARIOS:
-        for period in PERIODS:
-            url = href(f"method=ensemble_scen={scenario}_{period}_what=prediction")
-            if url:
-                forecasts[f"{scenario}_{period}"] = url
+    methods = []
+    for method, (label, threshold_model) in METHODS.items():
+        current = href(f"method={method}_scen=current_what=prediction")
+        if not current:
+            continue
+        forecasts = {}
+        for scenario in SCENARIOS:
+            for period in PERIODS:
+                url = href(f"method={method}_scen={scenario}_{period}_what=prediction")
+                if url:
+                    forecasts[f"{scenario}_{period}"] = url
+        methods.append({
+            "id": method,
+            "label": label,
+            "thresholdModel": threshold_model,
+            "current": current,
+            "forecasts": forecasts,
+        })
 
     return {
-        "current": href("method=ensemble_scen=current_what=prediction"),
-        "forecasts": forecasts,
+        "methods": methods,
+        "thermal": href("what=thermenvelope"),
+        "thermmetrics": href("what=thermmetrics"),
         "mask": href("what=mask"),
         "fitocc": href("what=fitocc"),
         "thresholds": href("what=thresholds"),
@@ -78,6 +97,7 @@ def get_downloads(assets):
         return [assets[key] for key in keys if key in assets]
 
     current = [f"method={m}_scen=current_what={w}" for m in METHODS for w in ["prediction", "uncertainty"]]
+    current.append("what=thermenvelope")
 
     forecasts = []
     for scenario, scenario_label in SCENARIOS.items():
@@ -88,7 +108,7 @@ def get_downloads(assets):
                 forecasts.append({"scenario": scenario_label, "period": period_label, **files})
 
     data = [f"method=ensemble_what={w}" for w in ["cvmetrics", "varimportance", "respcurves"]]
-    data += ["what=thresholds", "what=fitocc", "what=log", "what=experteval"]
+    data += ["what=thresholds", "what=thermmetrics", "what=fitocc", "what=log", "what=experteval"]
 
     return {
         "current": pick(current + ["what=mask"]),
@@ -126,7 +146,8 @@ async def models(request: Request, taxon_id: int):
         assets = item["assets"]
         layers = get_layers(assets)
 
-        if not data.get("results") or not all(layers[k] for k in ["current", "mask", "thresholds"]):
+        has_sdm = bool(layers["methods"]) and bool(layers["thresholds"])
+        if not data.get("results") or not layers["mask"] or not (has_sdm or layers["thermal"]):
             raise HTTPException(status_code=404, detail="Model not found")
 
         taxon = data["results"][0]

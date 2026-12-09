@@ -1903,6 +1903,7 @@ function renderMap(element, filter) {
 }
 const TITILER_URL = "https://titiler.geo.obis.org";
 const MODEL_RANGE_RGB = [186, 72, 127]; // --taxon
+const MODEL_THERMAL_RGB = [100, 141, 179]; // --mof
 const MODEL_OCEAN_RGB = [219, 219, 220]; // map background, so the mask reads as "not modelled"
 const MODEL_FIT_REGION_BAND = 3;
 
@@ -1915,6 +1916,8 @@ const MODEL_SCENARIOS = {
 };
 
 const MODEL_PERIODS = { dec50: "2050", dec100: "2100" };
+
+const MODEL_THRESHOLDS = { p10: "10th percentile training presence", mtp: "minimum training presence" };
 
 const MODEL_VARIABLES = {
     thetao: "sea temperature",
@@ -1948,12 +1951,9 @@ function modelTileUrl(cogUrl, params) {
     return `${TITILER_URL}/cog/tiles/WebMercatorQuad/{z}/{x}/{y}?${query.toString()}`;
 }
 
-// titiler renders values without a colormap entry as transparent
+// titiler renders values outside the colormap intervals as transparent
 function modelRangeTileUrl(cogUrl, threshold) {
-    const colormap = {};
-    for (let value = threshold; value <= 100; value++) {
-        colormap[value] = [...MODEL_RANGE_RGB, 255];
-    }
+    const colormap = [[[threshold, 101], [...MODEL_RANGE_RGB, 255]]];
     return modelTileUrl(cogUrl, { bidx: 1, colormap: JSON.stringify(colormap), resampling: "nearest" });
 }
 
@@ -1964,13 +1964,34 @@ function modelVariableName(variable) {
     return MODEL_VARIABLES[variable] || variable;
 }
 
-async function renderModelViewer(element, layers) {
+async function renderModelViewer(element, filter, layers) {
     const container = document.getElementById(element);
     if (!container) return;
 
-    const hasForecasts = Object.keys(layers.forecasts).length > 0;
-    const state = { view: "range", continuous: false, records: false, scenario: "ssp245", period: "dec50", opacity: 0.8 };
+    const hasSdm = layers.methods.length > 0;
+    const hasThermal = Boolean(layers.thermal);
+    const hasForecasts = layers.methods.some((method) => Object.keys(method.forecasts).length > 0) || hasThermal;
+    const state = {
+        model: hasSdm ? "sdm" : "thermal",
+        view: "range",
+        method: (layers.methods.find((method) => method.id === "ensemble") || layers.methods[0] || {}).id,
+        threshold: "p10",
+        continuous: false,
+        scenario: "ssp245",
+        period: "dec50",
+        opacity: 0.8,
+        obisRecords: false,
+        trainingRecords: false
+    };
+    const mapFilterState = { excludeEdna: false, excludeCitizenScience: false, excludeDropped: true, excludeAbsence: true };
+
     const options = (values) => Object.entries(values).map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
+    const switchButton = (attributes) => `<button type="button" class="map-filter-switch" role="switch" aria-checked="false" ${attributes}><span class="map-filter-switch-thumb"></span></button>`;
+    const filterRow = (name, label) => `
+        <div class="map-filter-option">
+            <span class="map-filter-option-label">${label}</span>
+            ${switchButton(`data-filter="${name}" aria-label="${label}"`)}
+        </div>`;
 
     container.innerHTML = `
         <ul class="nav nav-tabs mt-4 mb-3">
@@ -1990,9 +2011,13 @@ async function renderModelViewer(element, layers) {
                 <a class="nav-link text-secondary" href="https://iobis.github.io/mpaeu_docs/" target="_blank">Documentation <i class="bi bi-box-arrow-up-right small"></i></a>
             </li>
         </ul>
+        <div class="model-types mb-3"${hasSdm && hasThermal ? "" : " hidden"}>
+            <button type="button" class="badge model-type" data-model="sdm">Species distribution model</button>
+            <button type="button" class="badge model-type" data-model="thermal">Thermal range</button>
+        </div>
         <div class="row g-0">
             <div class="col-12 col-lg-8">
-                <div class="map-container" style="height: 100%; min-height: 560px; width: 100%; position: relative;">
+                <div class="map-container model-map" style="height: 100%; min-height: 560px; width: 100%; position: relative;">
                     <div id="${element}_map" style="position: absolute; inset: 0;"></div>
                     <div id="${element}_click-message" class="map-click-message">
                         Click the map to<br/>start interacting
@@ -2001,21 +2026,63 @@ async function renderModelViewer(element, layers) {
             </div>
             <div class="col-12 col-lg-4">
                 <div class="model-panel">
-                    <h3 class="model-title mt-0"></h3>
-                    <p class="model-description text-secondary"></p>
-                    <p><a href="https://github.com/iobis/mpaeu_sdm" target="_blank">Learn more</a></p>
-                    <div class="model-forecast-controls mb-3" hidden>
-                        <label class="form-label" for="${element}_scenario">Climate scenario</label>
-                        <select id="${element}_scenario" class="form-select form-select-sm mb-2">${options(MODEL_SCENARIOS)}</select>
-                        <label class="form-label" for="${element}_period">Year</label>
-                        <select id="${element}_period" class="form-select form-select-sm">${options(MODEL_PERIODS)}</select>
+                    <div class="model-section">
+                        <h3 class="model-title"></h3>
+                        <p class="model-description"></p>
+                        <div class="model-legend"></div>
+                        <dl class="model-stats" hidden></dl>
                     </div>
-                    <div class="model-legend mb-3"></div>
-                    <label class="form-label" for="${element}_opacity">Layer opacity</label>
-                    <input id="${element}_opacity" type="range" class="form-range mb-3" min="0" max="1" step="0.05" value="${state.opacity}">
-                    <div class="d-grid gap-2">
-                        <button type="button" class="btn btn-sm model-continuous"></button>
-                        ${layers.fitocc ? `<button type="button" class="btn btn-sm model-records"></button>` : ""}
+                    <div class="model-section">
+                        <div class="model-field" data-field="method">
+                            <label class="model-label" for="${element}_method">Model</label>
+                            <select id="${element}_method" class="form-select form-select-sm">
+                                ${layers.methods.map((method) => `<option value="${method.id}">${method.label}</option>`).join("")}
+                            </select>
+                        </div>
+                        <div class="model-field" data-field="display">
+                            <span class="model-label">Display</span>
+                            <div class="model-segmented">
+                                <button type="button" data-display="range">Range</button>
+                                <button type="button" data-display="continuous">Continuous</button>
+                            </div>
+                        </div>
+                        <div class="model-field" data-field="threshold">
+                            <span class="model-label">Threshold</span>
+                            <div class="model-segmented">
+                                <button type="button" data-threshold="p10" title="10th percentile training presence">P10</button>
+                                <button type="button" data-threshold="mtp" title="Minimum training presence">MTP</button>
+                            </div>
+                        </div>
+                        <div class="model-field" data-field="forecast">
+                            <label class="model-label" for="${element}_scenario">Climate scenario</label>
+                            <select id="${element}_scenario" class="form-select form-select-sm mb-3">${options(MODEL_SCENARIOS)}</select>
+                            <label class="model-label" for="${element}_period">Year</label>
+                            <select id="${element}_period" class="form-select form-select-sm">${options(MODEL_PERIODS)}</select>
+                        </div>
+                        <div class="model-field">
+                            <label class="model-label" for="${element}_opacity">Layer opacity <span class="model-opacity-value"></span></label>
+                            <input id="${element}_opacity" type="range" class="model-slider" min="0" max="1" step="0.05" value="${state.opacity}">
+                        </div>
+                    </div>
+                    <div class="model-section">
+                        <span class="model-label">Records</span>
+                        <div class="model-switch-row">
+                            <span class="model-dot" style="background: var(--tags);"></span>
+                            <span>OBIS records</span>
+                            ${switchButton('data-record="obis" aria-label="OBIS records"')}
+                        </div>
+                        <div class="model-filters" hidden>
+                            ${filterRow("excludeEdna", "Exclude eDNA datasets")}
+                            ${filterRow("excludeCitizenScience", "Exclude citizen science datasets")}
+                            ${filterRow("excludeDropped", "Exclude dropped records")}
+                            ${filterRow("excludeAbsence", "Exclude absence records")}
+                        </div>
+                        <div class="model-switch-row" data-field="training">
+                            <span class="model-dot" style="background: var(--black);"></span>
+                            <span>Training records</span>
+                            <span class="model-count"></span>
+                            ${switchButton('data-record="training" aria-label="Training records"')}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -2023,29 +2090,57 @@ async function renderModelViewer(element, layers) {
     `;
 
     const panel = container.querySelector(".model-panel");
+    const field = (name) => panel.querySelector(`[data-field="${name}"]`);
+    const methodSelect = document.getElementById(`${element}_method`);
     const scenarioSelect = document.getElementById(`${element}_scenario`);
     const periodSelect = document.getElementById(`${element}_period`);
+    const opacitySlider = document.getElementById(`${element}_opacity`);
     scenarioSelect.value = state.scenario;
     periodSelect.value = state.period;
+    methodSelect.value = state.method;
 
-    let threshold, records;
+    let thresholds = [];
+    let records = [];
+    let thermalMetrics = null;
     try {
-        const [thresholds, points] = await Promise.all([
-            fetchParquet(layers.thresholds),
-            layers.fitocc ? fetchParquet(layers.fitocc) : []
+        [thresholds, records, thermalMetrics] = await Promise.all([
+            hasSdm ? fetchParquet(layers.thresholds) : [],
+            layers.fitocc ? fetchParquet(layers.fitocc) : [],
+            layers.thermmetrics ? fetch(layers.thermmetrics).then((response) => response.ok ? response.json() : null).catch(() => null) : null
         ]);
-        threshold = Math.round(thresholds.find((row) => row.model === "ensemble").p10 * 100);
-        records = points;
     } catch (error) {
         container.innerHTML = "<p>Error loading the model.</p>";
         console.error(error);
         return;
     }
 
-    const cogUrl = () => state.view === "range" ? layers.current : layers.forecasts[`${state.scenario}_${state.period}`];
-    const tileUrl = () => state.continuous
-        ? modelTileUrl(cogUrl(), { bidx: 1, rescale: "0,100", colormap_name: "purd" })
-        : modelRangeTileUrl(cogUrl(), threshold);
+    const currentMethod = () => layers.methods.find((method) => method.id === state.method);
+
+    const thresholdValue = () => {
+        const row = thresholds.find((r) => r.model === currentMethod().thresholdModel) || thresholds.find((r) => r.model === "ensemble");
+        return Math.round(row[state.threshold] * 100);
+    };
+
+    function tileUrl() {
+        if (state.model === "thermal") {
+            const band = state.view === "range"
+                ? 1
+                : 2 + Object.keys(MODEL_SCENARIOS).indexOf(state.scenario) * 2 + Object.keys(MODEL_PERIODS).indexOf(state.period);
+            return modelTileUrl(layers.thermal, { bidx: band, colormap: JSON.stringify({ 1: [...MODEL_THERMAL_RGB, 255] }), resampling: "nearest" });
+        }
+        const method = currentMethod();
+        const cogUrl = state.view === "range" ? method.current : method.forecasts[`${state.scenario}_${state.period}`];
+        return state.continuous
+            ? modelTileUrl(cogUrl, { bidx: 1, rescale: "0,100", colormap_name: "purd" })
+            : modelRangeTileUrl(cogUrl, thresholdValue());
+    }
+
+    function obisTileUrl() {
+        const params = new URLSearchParams(buildMapQueryParams(filter, mapFilterState));
+        params.set("tiletype", "point");
+        params.set("cellspertile", "256");
+        return `https://api.obis.org/occurrence/tile/{x}/{y}/{z}.mvt?${params.toString()}`;
+    }
 
     const map = new maplibregl.Map({
         container: `${element}_map`,
@@ -2086,8 +2181,8 @@ async function renderModelViewer(element, layers) {
 
     // trim outlying records so that a few of them do not set the initial extent
     if (records.length > 0) {
-        const quantiles = (field) => {
-            const values = records.map((record) => record[field]).sort((a, b) => a - b);
+        const quantiles = (name) => {
+            const values = records.map((record) => record[name]).sort((a, b) => a - b);
             return [values[Math.floor(values.length * 0.02)], values[Math.floor((values.length - 1) * 0.98)]];
         };
         const [west, east] = quantiles("decimalLongitude");
@@ -2095,12 +2190,32 @@ async function renderModelViewer(element, layers) {
         map.fitBounds([[west, south], [east, north]], { padding: 20, animate: false });
     }
 
+    let mapReady = false;
+
+    function syncRecords() {
+        if (!mapReady) return;
+        if (state.obisRecords && !map.getSource("obis-records")) {
+            map.addSource("obis-records", { type: "vector", tiles: [obisTileUrl()], scheme: "xyz" });
+            map.addLayer({
+                id: "obis-records",
+                type: "circle",
+                source: "obis-records",
+                "source-layer": "grid",
+                paint: { "circle-radius": 3.5, "circle-color": "#2f6fef", "circle-opacity": 0.6, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1, "circle-stroke-opacity": 0.9 }
+            }, "training-records");
+        }
+        if (map.getLayer("obis-records")) {
+            map.setLayoutProperty("obis-records", "visibility", state.obisRecords ? "visible" : "none");
+        }
+        map.setLayoutProperty("training-records", "visibility", state.trainingRecords && state.model === "sdm" ? "visible" : "none");
+    }
+
     map.on("load", function() {
         map.addControl(new maplibregl.NavigationControl(), "top-left");
         map.addControl(new maplibregl.FullscreenControl(), "top-left");
         map.addControl(new maplibregl.GlobeControl(), "top-left");
         map.addControl(new maplibregl.ScaleControl(), "bottom-right");
-        map.addSource("records", {
+        map.addSource("training-records", {
             type: "geojson",
             data: {
                 type: "FeatureCollection",
@@ -2111,44 +2226,98 @@ async function renderModelViewer(element, layers) {
             }
         });
         map.addLayer({
-            id: "records",
+            id: "training-records",
             type: "circle",
-            source: "records",
-            layout: { visibility: state.records ? "visible" : "none" },
+            source: "training-records",
+            layout: { visibility: "none" },
             paint: { "circle-radius": 3, "circle-color": "#212529", "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5 }
         });
+        mapReady = true;
+        syncRecords();
     });
 
+    function thermalStats() {
+        if (!thermalMetrics) return null;
+        const scenario = state.view === "range" ? "current" : state.scenario;
+        const period = state.view === "range" ? undefined : state.period;
+        const limits = thermalMetrics.limits.find((row) => row.scenario === scenario && row.period === period);
+        const area = thermalMetrics.areas.find((row) => row.scenario === scenario && row.year === period);
+        return limits && area ? { limits, area } : null;
+    }
+
     function updatePanel() {
+        const isSdm = state.model === "sdm";
         const isForecast = state.view === "forecast";
-        const period = `${MODEL_PERIODS[state.period]} under ${MODEL_SCENARIOS[state.scenario]}`;
-        const when = isForecast ? `in ${period}` : "under current conditions";
+        const canForecast = !isSdm || Object.keys(currentMethod().forecasts).length > 0;
+        if (!canForecast) state.view = "range";
 
-        panel.querySelector(".model-title").textContent = isForecast ? "Forecast" : "Range";
-        panel.querySelector(".model-description").textContent = state.continuous
-            ? `Relative habitat suitability (0 to 100) predicted for the species ${when}. Grey ocean areas are outside the region of the model.`
-            : `Areas predicted to be suitable for the species ${when}: suitability of at least ${threshold} out of 100 (10th percentile of the training records). Grey ocean areas are outside the range or the region of the model.`;
-        panel.querySelector(".model-forecast-controls").hidden = !isForecast;
-        panel.querySelector(".model-legend").innerHTML = state.continuous
-            ? `<div class="model-legend-ramp"></div>
-               <div class="d-flex justify-content-between small"><span>0 (low)</span><span>100 (high)</span></div>`
-            : `<span class="model-legend-swatch"></span>${isForecast ? "Forecast range" : "Current range"}`;
-        panel.querySelector(".model-continuous").textContent = state.continuous ? "See as range" : "See as continuous";
-
-        const recordsButton = panel.querySelector(".model-records");
-        if (recordsButton) {
-            recordsButton.textContent = state.records ? "Hide records" : `Show records (${records.length.toLocaleString("en-US")})`;
+        const when = isForecast
+            ? `in ${MODEL_PERIODS[state.period]} under ${MODEL_SCENARIOS[state.scenario]}`
+            : "under current conditions";
+        let description;
+        if (!isSdm) {
+            description = `Areas where the sea temperature is within the thermal range of the species ${when}, estimated from the temperature at its occurrence records.`;
+        } else if (state.continuous) {
+            description = `Relative habitat suitability (0 to 100) predicted by the ${currentMethod().label.toLowerCase()} model ${when}.`;
+        } else {
+            description = `Areas predicted as suitable for the species ${when}: suitability of at least ${thresholdValue()} out of 100 (${MODEL_THRESHOLDS[state.threshold]}).`;
         }
 
+        panel.querySelector(".model-title").textContent = isForecast ? "Forecast" : "Range";
+        panel.querySelector(".model-description").textContent = description;
+        panel.querySelector(".model-legend").innerHTML = isSdm && state.continuous
+            ? `<div class="model-legend-ramp"></div>
+               <div class="d-flex justify-content-between small text-secondary"><span>0 (low)</span><span>100 (high)</span></div>`
+            : `<span class="model-legend-swatch" style="background-color: rgb(${(isSdm ? MODEL_RANGE_RGB : MODEL_THERMAL_RGB).join(",")});"></span>${isForecast ? "Forecast range" : "Current range"}`;
+
+        const stats = isSdm ? null : thermalStats();
+        const statsElement = panel.querySelector(".model-stats");
+        statsElement.hidden = !stats;
+        if (stats) {
+            statsElement.innerHTML = `
+                <div><dt>Temperature at records (5 to 95%)</dt><dd>${stats.limits["q_0.05"].toFixed(1)} to ${stats.limits["q_0.95"].toFixed(1)} °C</dd></div>
+                <div><dt>Area within range</dt><dd>${(stats.area.area / 1e6).toFixed(1)} million km²</dd></div>
+            `;
+        }
+
+        field("method").hidden = !isSdm || layers.methods.length < 2;
+        field("display").hidden = !isSdm;
+        field("threshold").hidden = !isSdm || state.continuous;
+        field("forecast").hidden = !isForecast;
+        field("training").hidden = !isSdm || records.length === 0;
+        panel.querySelector(".model-count").textContent = `(${records.length.toLocaleString("en-US")})`;
+        panel.querySelector(".model-filters").hidden = !state.obisRecords;
+        panel.querySelector(".model-opacity-value").textContent = `${Math.round(state.opacity * 100)}%`;
+        opacitySlider.style.setProperty("--fill", `${state.opacity * 100}%`);
+
+        const setActive = (selector, active) => panel.querySelectorAll(selector).forEach((button) => {
+            button.classList.toggle("is-active", active(button));
+        });
+        const setSwitch = (button, on) => {
+            button.classList.toggle("is-on", on);
+            button.setAttribute("aria-checked", on ? "true" : "false");
+        };
+        setActive("[data-display]", (button) => (button.dataset.display === "continuous") === state.continuous);
+        setActive("[data-threshold]", (button) => button.dataset.threshold === state.threshold);
+        panel.querySelectorAll("[data-record]").forEach((button) => {
+            setSwitch(button, state[`${button.dataset.record}Records`]);
+        });
+        panel.querySelectorAll("[data-filter]").forEach((button) => setSwitch(button, mapFilterState[button.dataset.filter]));
+
+        container.querySelectorAll(".model-type").forEach((button) => {
+            button.classList.toggle("is-active", button.dataset.model === state.model);
+        });
         container.querySelectorAll(".nav-link[data-view]").forEach((tab) => {
             tab.classList.toggle("active", tab.dataset.view === state.view);
             tab.setAttribute("aria-pressed", tab.dataset.view === state.view);
         });
+        container.querySelector('.nav-link[data-view="forecast"]').disabled = !hasForecasts || !canForecast;
     }
 
     function update() {
         updatePanel();
         map.getSource("prediction")?.setTiles([tileUrl()]);
+        syncRecords();
     }
 
     container.querySelectorAll(".nav-link[data-view]").forEach((tab) => {
@@ -2156,6 +2325,16 @@ async function renderModelViewer(element, layers) {
             state.view = tab.dataset.view;
             update();
         });
+    });
+    container.querySelectorAll(".model-type").forEach((button) => {
+        button.addEventListener("click", () => {
+            state.model = button.dataset.model;
+            update();
+        });
+    });
+    methodSelect.addEventListener("change", () => {
+        state.method = methodSelect.value;
+        update();
     });
     scenarioSelect.addEventListener("change", () => {
         state.scenario = scenarioSelect.value;
@@ -2165,19 +2344,35 @@ async function renderModelViewer(element, layers) {
         state.period = periodSelect.value;
         update();
     });
-    panel.querySelector(".model-continuous").addEventListener("click", () => {
-        state.continuous = !state.continuous;
-        update();
+    panel.querySelectorAll("[data-display]").forEach((button) => {
+        button.addEventListener("click", () => {
+            state.continuous = button.dataset.display === "continuous";
+            update();
+        });
     });
-    panel.querySelector(".model-records")?.addEventListener("click", () => {
-        state.records = !state.records;
-        updatePanel();
-        if (map.getLayer("records")) {
-            map.setLayoutProperty("records", "visibility", state.records ? "visible" : "none");
-        }
+    panel.querySelectorAll("[data-threshold]").forEach((button) => {
+        button.addEventListener("click", () => {
+            state.threshold = button.dataset.threshold;
+            update();
+        });
     });
-    document.getElementById(`${element}_opacity`).addEventListener("input", (event) => {
+    panel.querySelectorAll("[data-record]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const key = `${button.dataset.record}Records`;
+            state[key] = !state[key];
+            update();
+        });
+    });
+    panel.querySelectorAll("[data-filter]").forEach((button) => {
+        button.addEventListener("click", () => {
+            mapFilterState[button.dataset.filter] = !mapFilterState[button.dataset.filter];
+            updatePanel();
+            map.getSource("obis-records")?.setTiles([obisTileUrl()]);
+        });
+    });
+    opacitySlider.addEventListener("input", (event) => {
         state.opacity = Number(event.target.value);
+        updatePanel();
         if (map.getLayer("prediction")) {
             map.setPaintProperty("prediction", "raster-opacity", state.opacity);
         }
@@ -2271,7 +2466,7 @@ async function renderResponseCurves(element, curvesUrl, importanceUrl) {
                 y: points.map((point) => point.response),
                 type: "scatter",
                 mode: "lines",
-                line: { color: "#2f6fef", width: 2 },
+                line: { color: getComputedStyle(document.documentElement).getPropertyValue("--mof").trim(), width: 2 },
                 hovertemplate: "%{x:.3~f}<br>Response: %{y:.3f}<extra></extra>"
             }];
             const layout = {

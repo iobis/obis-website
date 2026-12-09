@@ -865,10 +865,200 @@ a.meeting-badge {
     margin-bottom: -0.75rem;
 }
 
+.model-types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.model-type {
+    color: var(--black);
+    background-color: #ffffff;
+    border: 1px solid #ced4da;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.model-type:hover {
+    background-color: #f8f9fa;
+}
+
+.model-type.is-active {
+    color: #ffffff;
+    background-color: var(--mof);
+    border-color: var(--mof);
+}
+
+.model-map {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
 .model-panel {
     height: 100%;
-    padding: 1.5rem;
+    padding-top: 1.5rem;
+}
+
+@media (min-width: 992px) {
+    .model-panel {
+        padding-top: 0;
+        padding-left: 2rem;
+    }
+}
+
+.model-section {
+    padding: 1.25rem 0;
+    border-top: 1px solid #e9ecef;
+}
+
+.model-section:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.model-title {
+    margin: 0 0 0.4rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.model-description {
+    margin: 0 0 1rem;
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+.model-field + .model-field {
+    margin-top: 1rem;
+}
+
+.model-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.35rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #6c757d;
+}
+
+.model-segmented {
+    display: flex;
+    padding: 2px;
+    border-radius: 8px;
     background-color: var(--light-grey);
+}
+
+.model-segmented button {
+    flex: 1;
+    padding: 0.3rem 0.5rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 0.85rem;
+    color: #495057;
+}
+
+.model-segmented button.is-active {
+    background-color: #ffffff;
+    font-weight: 600;
+    color: var(--black);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.model-slider {
+    --fill: 80%;
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 4px;
+    margin: 0.75rem 0 0.25rem;
+    border-radius: 2px;
+    outline: none;
+    background: linear-gradient(to right, var(--mof) var(--fill), #dee2e6 var(--fill));
+}
+
+.model-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background-color: var(--mof);
+    box-shadow: 0 0 0 1px var(--mof);
+    cursor: pointer;
+}
+
+.model-slider::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background-color: var(--mof);
+    box-shadow: 0 0 0 1px var(--mof);
+    cursor: pointer;
+}
+
+.model-switch-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.35rem 0;
+    font-size: 0.9rem;
+}
+
+.model-switch-row .map-filter-switch {
+    margin-left: auto;
+}
+
+.model-count {
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+
+.model-dot {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px #ffffff, 0 0 0 2.5px #ced4da;
+}
+
+.model-filters {
+    margin: 0.25rem 0 0.5rem 0.3rem;
+    padding: 0.25rem 0 0.25rem 1rem;
+    border-left: 2px solid #e9ecef;
+    font-size: 0.8125rem;
+    color: #6c757d;
+}
+
+.model-stats {
+    margin: 1rem 0 0;
+    font-size: 0.85rem;
+}
+
+.model-stats div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.2rem 0;
+}
+
+.model-stats dt {
+    font-weight: normal;
+    color: #6c757d;
+}
+
+.model-stats dd {
+    margin: 0;
+    text-align: right;
+}
+
+.model-legend {
+    font-size: 0.9rem;
 }
 
 .model-legend-swatch {
@@ -876,12 +1066,15 @@ a.meeting-badge {
     width: 24px;
     height: 14px;
     margin-right: 8px;
-    background-color: var(--taxon);
+    border-radius: 3px;
+    vertical-align: middle;
 }
 
 /* ColorBrewer PuRd, as rendered by titiler */
 .model-legend-ramp {
-    height: 14px;
+    height: 12px;
+    margin-bottom: 0.25rem;
+    border-radius: 3px;
     background: linear-gradient(to right, #f7f4f9, #e7e1ef, #d4b9da, #c994c7, #df65b0, #e7298a, #ce1256, #980043, #67001f);
 }
 

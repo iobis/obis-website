@@ -102,7 +102,7 @@
 </section>
 
 <script>
-renderModelViewer("model-viewer", {{ layers | tojson }});
+renderModelViewer("model-viewer", { taxonid: "{{ taxon.taxonID }}" }, {{ layers | tojson }});
 renderModelMetrics("model-metrics", {{ layers.cvmetrics | tojson }});
 renderResponseCurves("model-respcurves", {{ layers.respcurves | tojson }}, {{ layers.varimportance | tojson }});
 </script>
