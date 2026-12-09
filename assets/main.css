@@ -1078,6 +1078,24 @@ a.meeting-badge {
     background: linear-gradient(to right, #f7f4f9, #e7e1ef, #d4b9da, #c994c7, #df65b0, #e7298a, #ce1256, #980043, #67001f);
 }
 
+.model-curve-note {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.25rem 0 0;
+    font-size: 0.75rem;
+    color: #6c757d;
+}
+
+.model-curve-swatch {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--mof);
+    border-radius: 2px;
+    background-color: color-mix(in srgb, var(--mof) 18%, white);
+}
+
 .model-metrics-scroll {
     max-height: 360px;
     overflow: auto;

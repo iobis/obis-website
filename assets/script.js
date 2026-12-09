@@ -2442,10 +2442,11 @@ async function renderResponseCurves(element, curvesUrl, importanceUrl) {
             <select class="form-select form-select-sm" aria-label="Variable">
                 ${importance.map((row) => `<option value="${row.variable}">${modelVariableName(row.variable)}</option>`).join("")}
             </select>
-            <div id="${element}_plot"></div>
-            <p class="small text-secondary">Variables are ordered by importance. Shaded areas are outside the range of the training data.</p>
+            <div id="${element}_plot" style="height: 300px;"></div>
+            <p class="model-curve-note"><span class="model-curve-swatch"></span>Shaded region: outside the training data's observed range for this variable.</p>
         `;
         const select = container.querySelector("select");
+        const mof = getComputedStyle(document.documentElement).getPropertyValue("--mof").trim();
 
         const plot = (variable) => {
             const points = curves.filter((row) => row.variable === variable).sort((a, b) => a.base - b.base);
@@ -2455,8 +2456,7 @@ async function renderResponseCurves(element, curvesUrl, importanceUrl) {
                 const outside = !point.in_range;
                 if (outside && start === null) start = point.base;
                 if (start !== null && (!outside || i === points.length - 1)) {
-                    const end = outside ? point.base : points[i - 1].base;
-                    shapes.push({ type: "rect", yref: "paper", x0: start, x1: end, y0: 0, y1: 1, fillcolor: "#f6f6f6", line: { width: 0 }, layer: "below" });
+                    shapes.push({ type: "rect", yref: "paper", x0: start, x1: point.base, y0: 0, y1: 1, fillcolor: mof, opacity: 0.18, line: { width: 0 }, layer: "below" });
                     start = null;
                 }
             });
@@ -2466,7 +2466,7 @@ async function renderResponseCurves(element, curvesUrl, importanceUrl) {
                 y: points.map((point) => point.response),
                 type: "scatter",
                 mode: "lines",
-                line: { color: getComputedStyle(document.documentElement).getPropertyValue("--mof").trim(), width: 2 },
+                line: { color: mof, width: 2 },
                 hovertemplate: "%{x:.3~f}<br>Response: %{y:.3f}<extra></extra>"
             }];
             const layout = {
