@@ -155,34 +155,24 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function renderFeeds(feeds) {
     const rows = feeds.map(feed => {
-      const isDown = !!(feed.error_message || feed.active === false);
+      const isDown = !!feed.error_message;
       let statusBadge;
-      if (isDown) {
+      if (!feed.active) {
+        statusBadge = '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Disabled</span>';
+      } else if (isDown) {
         const errorText = feed.error_message ? escapeAttr(feed.error_message) : "No error message available";
-        statusBadge = `<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="top" data-bs-content="${errorText}">Down</span>`;
-      } else if (feed.active) {
-        statusBadge = '<span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle">OK</span>';
+        statusBadge = `<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="top" data-bs-content="${errorText}">Offline</span>`;
       } else {
-        statusBadge = '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Inactive</span>';
+        statusBadge = '<span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle">Online</span>';
       }
 
       const urlCell = feed.url
         ? `<a href="${escapeText(feed.url)}" target="_blank" rel="noopener">${escapeText(feed.url)}</a>`
         : '<span class="text-muted">No URL</span>';
 
-      let activeBadge;
-      if (feed.active === true) {
-        activeBadge = '<span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle">Yes</span>';
-      } else if (feed.active === false) {
-        activeBadge = '<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle">No</span>';
-      } else {
-        activeBadge = '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Unknown</span>';
-      }
-
       return `
         <tr>
           <td>${statusBadge}</td>
-          <td>${activeBadge}</td>
           <td>${escapeText(feed.node_name)}</td>
           <td>${urlCell}</td>
         </tr>
@@ -195,7 +185,6 @@ document.addEventListener("DOMContentLoaded", function () {
           <thead>
             <tr>
               <th scope="col">Status</th>
-              <th scope="col">Active</th>
               <th scope="col">Node</th>
               <th scope="col">URL</th>
             </tr>
