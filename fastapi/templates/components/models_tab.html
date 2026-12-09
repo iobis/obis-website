@@ -1,10 +1,5 @@
-<script src="https://cdn.plot.ly/plotly-3.0.1.min.js" charset="utf-8"></script>
-<script src="/assets/script.js"></script>
-
-<section class="section-dense">
+<section class="section-dense pt-0">
 <div class="container">
-
-{% include "components/taxon_header.html" %}
 
 <div id="model-viewer"></div>
 
@@ -30,26 +25,26 @@
                 <h5>Model</h5>
                 <ul>
                     <li>Ensemble of species distribution models (MPA Europe)</li>
-                    {% if log.algorithms %}
-                    <li>Algorithms: {{ ([log.algorithms] if log.algorithms is string else log.algorithms) | join(", ") }}</li>
+                    {% if models.log.algorithms %}
+                    <li>Algorithms: {{ ([models.log.algorithms] if models.log.algorithms is string else models.log.algorithms) | join(", ") | e }}</li>
                     {% endif %}
-                    {% if log.model_fit_points %}
-                    <li>Records used to fit the model: {{ "{:,}".format(log.model_fit_points) }}</li>
+                    {% if models.log.model_fit_points %}
+                    <li>Records used to fit the model: {{ "{:,}".format(models.log.model_fit_points) }}</li>
                     {% endif %}
-                    {% if log.model_eval_points %}
-                    <li>Independent records used for evaluation: {{ "{:,}".format(log.model_eval_points) }}</li>
+                    {% if models.log.model_eval_points %}
+                    <li>Independent records used for evaluation: {{ "{:,}".format(models.log.model_eval_points) }}</li>
                     {% endif %}
-                    {% if log.model_date %}
-                    <li>Model date: {{ log.model_date }}</li>
+                    {% if models.log.model_date %}
+                    <li>Model date: {{ models.log.model_date | e }}</li>
                     {% endif %}
                 </ul>
             </div>
             <div class="col-12 col-md-6">
                 <h5>Expert review</h5>
-                {% if review %}
+                {% if models.review %}
                     <p>This model has been reviewed by experts.</p>
-                    {% if review.quality %}<p>Model quality: <strong>{{ review.quality }}</strong></p>{% endif %}
-                    {% if review.evaluators %}<p>Reviewers: {{ review.evaluators | join(", ") }}</p>{% endif %}
+                    {% if models.review.quality %}<p>Model quality: <strong>{{ models.review.quality | e }}</strong></p>{% endif %}
+                    {% if models.review.evaluators %}<p>Reviewers: {{ models.review.evaluators | join(", ") | e }}</p>{% endif %}
                 {% else %}
                     <p>This model has not yet been reviewed by experts. Treat the maps with caution.</p>
                 {% endif %}
@@ -65,31 +60,31 @@
             <div class="col-12 col-lg-6">
                 <h5>Current maps (GeoTIFF)</h5>
                 <ul>
-                    {% for asset in downloads.current %}
-                    <li><a href="{{ asset.href }}">{{ asset.title }}</a></li>
+                    {% for asset in models.downloads.current %}
+                    <li><a href="{{ asset.href | e }}">{{ asset.title | e }}</a></li>
                     {% endfor %}
                 </ul>
                 <h5 class="mt-4">Model data</h5>
                 <ul>
-                    {% for asset in downloads.data %}
-                    <li><a href="{{ asset.href }}">{{ asset.title }}</a></li>
+                    {% for asset in models.downloads.data %}
+                    <li><a href="{{ asset.href | e }}">{{ asset.title | e }}</a></li>
                     {% endfor %}
                 </ul>
             </div>
             <div class="col-12 col-lg-6">
-                {% if downloads.forecasts %}
+                {% if models.downloads.forecasts %}
                 <h5>Forecasts (GeoTIFF)</h5>
                 <table class="table table-sm">
                     <thead>
                         <tr><th>Scenario</th><th>Year</th><th>Prediction</th><th>Uncertainty</th></tr>
                     </thead>
                     <tbody>
-                        {% for row in downloads.forecasts %}
+                        {% for row in models.downloads.forecasts %}
                         <tr>
-                            <td>{{ row.scenario }}</td>
-                            <td>{{ row.period }}</td>
-                            <td><a href="{{ row.prediction.href }}">Download</a></td>
-                            <td>{% if row.uncertainty %}<a href="{{ row.uncertainty.href }}">Download</a>{% endif %}</td>
+                            <td>{{ row.scenario | e }}</td>
+                            <td>{{ row.period | e }}</td>
+                            <td><a href="{{ row.prediction.href | e }}">Download</a></td>
+                            <td>{% if row.uncertainty %}<a href="{{ row.uncertainty.href | e }}">Download</a>{% endif %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -97,12 +92,6 @@
                 {% endif %}
             </div>
         </div>
-        <p><a href="{{ stac_url }}" target="_blank">All files are listed in the STAC record</a></p>
+        <p><a href="{{ models.stac_url | e }}" target="_blank">All files are listed in the STAC record</a></p>
     </div>
 </section>
-
-<script>
-renderModelViewer("model-viewer", { taxonid: "{{ taxon.taxonID }}" }, {{ layers | tojson }});
-renderModelMetrics("model-metrics", {{ layers.cvmetrics | tojson }});
-renderResponseCurves("model-respcurves", {{ layers.respcurves | tojson }}, {{ layers.varimportance | tojson }});
-</script>

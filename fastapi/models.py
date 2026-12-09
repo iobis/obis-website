@@ -1,17 +1,11 @@
 import asyncio
 
-from fastapi import APIRouter, Request, HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
-from jinja2 import Environment, FileSystemLoader
+import httpx
+from fastapi import APIRouter
+from fastapi.responses import RedirectResponse
 from lib import api_get
 
 router = APIRouter()
-
-templates = Environment(loader=FileSystemLoader("templates"), autoescape=True)
-shell_templates = Jinja2Templates(directory="static")
-
-EXAMPLE_TAXON_ID = 126436  # Gadus morhua
 
 STAC_ITEM_URL = (
     "https://obis-maps.s3.us-east-1.amazonaws.com/sdm/stac/species-catalog/species-mpaeu/"
@@ -46,11 +40,11 @@ def unbox(value):
     return value
 
 
-async def get_optional_json(asset):
+async def get_optional_json(asset, fetch):
     if not asset:
         return {}
     try:
-        return await api_get(asset["href"])
+        return await fetch(asset["href"], timeout=4)
     except Exception as e:
         print(e)
         return {}
@@ -129,51 +123,37 @@ def get_review(experteval):
     }
 
 
-@router.get("")
-async def models_index():
-    return RedirectResponse(url=f"/models/{EXAMPLE_TAXON_ID}")
+@router.get("/taxon/{taxon_id}")
+async def models_taxon(taxon_id: int):
+    return RedirectResponse(url=f"/taxon/{taxon_id}#models")
 
 
-@router.get("/{taxon_id}", response_class=HTMLResponse)
-async def models(request: Request, taxon_id: int):
+async def get_models_context(taxon_id, fetch=api_get):
+    """Everything the models tab needs, or None if the taxon has no models."""
+    stac_url = STAC_ITEM_URL.format(taxon_id=taxon_id)
     try:
-        stac_url = STAC_ITEM_URL.format(taxon_id=taxon_id)
-        item, data = await asyncio.gather(
-            api_get(stac_url),
-            api_get(f"https://api.obis.org/taxon/{taxon_id}"),
-        )
-
+        item = await fetch(stac_url, timeout=4)
         assets = item["assets"]
         layers = get_layers(assets)
 
         has_sdm = bool(layers["methods"]) and bool(layers["thresholds"])
-        if not data.get("results") or not layers["mask"] or not (has_sdm or layers["thermal"]):
-            raise HTTPException(status_code=404, detail="Model not found")
-
-        taxon = data["results"][0]
+        if not layers["mask"] or not (has_sdm or layers["thermal"]):
+            return None
 
         log, experteval = await asyncio.gather(
-            get_optional_json(assets.get("what=log")),
-            get_optional_json(assets.get("what=experteval")),
+            get_optional_json(assets.get("what=log"), fetch),
+            get_optional_json(assets.get("what=experteval"), fetch),
         )
 
-        models_block = templates.get_template("models.html").render(
-            taxon=taxon,
-            layers=layers,
-            downloads=get_downloads(assets),
-            log=unbox(log),
-            review=get_review(experteval),
-            stac_url=stac_url,
-        )
-
-        return shell_templates.TemplateResponse(
-            request=request,
-            name="portal/index.html",
-            context={
-                "title": f"{taxon['scientificName']} distribution model",
-                "content": models_block
-            }
-        )
+        return {
+            "layers": layers,
+            "downloads": get_downloads(assets),
+            "log": unbox(log),
+            "review": get_review(experteval),
+            "stac_url": stac_url,
+        }
+    except httpx.HTTPStatusError:
+        return None  # taxa without models are the norm, not an error
     except Exception as e:
         print(e)
-        raise HTTPException(status_code=404, detail="Model not found")
+        return None

@@ -1,7 +1,7 @@
 <script src="https://cdn.plot.ly/plotly-3.0.1.min.js" charset="utf-8"></script>
 <script src="/assets/script.js"></script>
 
-<section class="section-dense">
+<section class="section-dense pb-0">
 <div class="container">
     
 {% include "components/taxon_header.html" %}
@@ -28,6 +28,28 @@
 <a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id={{ taxon.ncbi_id }}" target="_blank">NCBI Taxonomy</a>
 </p>
 {% endif %} -->
+
+{% if models %}
+<div class="mt-4">
+    <ul class="nav nav-tabs" id="taxonTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="data-tab" data-bs-toggle="tab" data-bs-target="#data-pane" type="button" role="tab" aria-controls="data-pane" aria-selected="true">Data</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="models-tab" data-bs-toggle="tab" data-bs-target="#models-pane" type="button" role="tab" aria-controls="models-pane" aria-selected="false">Models</button>
+        </li>
+    </ul>
+</div>
+{% endif %}
+
+</div>
+</section>
+
+<div class="tab-content">
+<div class="tab-pane show active" id="data-pane" role="tabpanel" aria-labelledby="data-tab">
+
+<section class="section-dense {{ 'taxon-tabbed pt-4' if models else 'pt-0' }}">
+<div class="container">
 
 <div class="row">
     <div class="col">
@@ -61,10 +83,21 @@
     </div>
 </section>        
 
+</div>
+{% if models %}
+<div class="tab-pane" id="models-pane" role="tabpanel" aria-labelledby="models-tab">
+{% include "components/models_tab.html" %}
+</div>
+{% endif %}
+</div>
+
 <script>
 renderDatasetTable("datasets", { taxonid: "{{ taxon.taxonID }}" });
 renderTimeplot("timeplot", { taxonid: "{{ taxon.taxonID }}" })
 renderEnvironmentPlots("envplot", { taxonid: "{{ taxon.taxonID }}" })
 renderTaxonTable("children", "/taxon/{{ taxon.taxonID }}/children", {})
 renderMap("m", { taxonid: "{{ taxon.taxonID }}" })
+{% if models %}
+initTaxonTabs("{{ taxon.taxonID }}", {{ models.layers | tojson }})
+{% endif %}
 </script>

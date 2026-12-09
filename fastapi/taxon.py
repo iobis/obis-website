@@ -3,6 +3,8 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from jinja2 import Environment, FileSystemLoader
 from lib import api_get
+from models import get_models_context
+import asyncio
 
 router = APIRouter()
 
@@ -12,7 +14,10 @@ shell_templates = Jinja2Templates(directory="static")
 @router.get("/{taxon_id}", response_class=HTMLResponse)
 async def taxon(request: Request, taxon_id: int):
     try:
-        data = await api_get(f"https://api.obis.org/taxon/{taxon_id}")
+        data, models = await asyncio.gather(
+            api_get(f"https://api.obis.org/taxon/{taxon_id}"),
+            get_models_context(taxon_id, api_get),
+        )
         
         if not data.get("results"):
             raise HTTPException(status_code=404, detail="Taxon not found")
@@ -20,7 +25,8 @@ async def taxon(request: Request, taxon_id: int):
         taxon = data["results"][0]
         
         taxon_block = templates.get_template("taxon.html").render(
-            taxon=taxon
+            taxon=taxon,
+            models=models
         )
 
         return shell_templates.TemplateResponse(

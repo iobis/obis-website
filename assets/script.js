@@ -1906,6 +1906,12 @@ const MODEL_RANGE_RGB = [186, 72, 127]; // --taxon
 const MODEL_THERMAL_RGB = [100, 141, 179]; // --mof
 const MODEL_OCEAN_RGB = [219, 219, 220]; // map background, so the mask reads as "not modelled"
 const MODEL_FIT_REGION_BAND = 3;
+const MODEL_LEARN_URL = "https://iobis.github.io/mpaeu_docs/understanding.html";
+
+const MODEL_INTROS = {
+    sdm: "Species distribution models (SDMs) relate the locations where a species has been recorded to environmental conditions such as temperature, salinity and depth. The model then estimates how suitable each part of the ocean is for the species, which can be shown as a range or as a continuous suitability, now and under future climate scenarios.",
+    thermal: "The thermal range shows where the sea temperature is within the limits at which the species has been recorded. It is a simple, temperature-only view of where the species could live, and it does not account for other factors such as depth, salinity or food.",
+};
 
 const MODEL_SCENARIOS = {
     ssp126: "SSP1-2.6 (low emissions)",
@@ -2004,6 +2010,30 @@ function modelVariableName(variable) {
     return MODEL_VARIABLES[variable] || variable;
 }
 
+// the models are only drawn when their tab is opened, since a map cannot be sized inside a hidden tab
+function initTaxonTabs(taxonId, layers) {
+    const dataTab = document.getElementById("data-tab");
+    const modelsTab = document.getElementById("models-tab");
+    let initialized = false;
+
+    modelsTab.addEventListener("shown.bs.tab", () => {
+        if (!initialized) {
+            initialized = true;
+            renderModelViewer("model-viewer", { taxonid: taxonId }, layers);
+            renderModelMetrics("model-metrics", layers.cvmetrics);
+            renderResponseCurves("model-respcurves", layers.respcurves, layers.varimportance);
+        }
+        history.replaceState(null, "", "#models");
+    });
+    dataTab.addEventListener("shown.bs.tab", () => {
+        history.replaceState(null, "", location.pathname + location.search);
+    });
+
+    if (location.hash === "#models") {
+        bootstrap.Tab.getOrCreateInstance(modelsTab).show();
+    }
+}
+
 async function renderModelViewer(element, filter, layers) {
     const container = document.getElementById(element);
     if (!container) return;
@@ -2037,33 +2067,29 @@ async function renderModelViewer(element, filter, layers) {
         </div>`;
 
     container.innerHTML = `
-        <ul class="nav nav-tabs mt-4 mb-3">
-            <li class="nav-item">
-                <button type="button" class="nav-link" data-view="range">Range</button>
-            </li>
-            <li class="nav-item" title="No abundance model is available for this species">
-                <button type="button" class="nav-link opacity-50" disabled>Abundance</button>
-            </li>
-            <li class="nav-item">
-                <button type="button" class="nav-link" data-view="forecast"${hasForecasts ? "" : " disabled"}>Forecasts</button>
-            </li>
-            <li class="nav-item ms-auto">
-                <a class="nav-link text-secondary" href="https://iobis.github.io/mpaeu_docs/understanding.html" target="_blank">Learn about models <i class="bi bi-box-arrow-up-right small"></i></a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-secondary" href="https://iobis.github.io/mpaeu_docs/" target="_blank">Documentation <i class="bi bi-box-arrow-up-right small"></i></a>
-            </li>
-        </ul>
-        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-            <div class="model-types"${hasSdm && hasThermal ? "" : " hidden"}>
-                <button type="button" class="badge model-type" data-model="sdm">Species distribution model</button>
-                <button type="button" class="badge model-type" data-model="thermal">Thermal range</button>
+        <div class="d-flex flex-wrap align-items-center row-gap-2 mt-4 mb-3 model-toolbar">
+            <div class="model-segmented model-views">
+                <button type="button" data-view="range">Range</button>
+                <button type="button" disabled title="No abundance model is available for this species">Abundance</button>
+                <button type="button" data-view="forecast"${hasForecasts ? "" : " disabled"}>Forecasts</button>
             </div>
-            <div class="model-advanced ms-auto">
-                <span>Show advanced options</span>
-                ${switchButton('data-advanced="toggle" aria-label="Show advanced options"')}
+            <div class="model-toolbar-end ms-auto">
+                <a href="${MODEL_LEARN_URL}" target="_blank">Learn about models <i class="bi bi-box-arrow-up-right small"></i></a>
+                <a href="https://iobis.github.io/mpaeu_docs/" target="_blank">Documentation <i class="bi bi-box-arrow-up-right small"></i></a>
+                <div class="model-advanced model-advanced-inline">
+                    <span>Advanced options</span>
+                    ${switchButton('data-advanced="toggle" aria-label="Show advanced options"')}
+                </div>
             </div>
         </div>
+        <div class="model-segmented model-types mb-3"${hasSdm && hasThermal ? "" : " hidden"}>
+            <button type="button" class="model-type" data-model="sdm">Species distribution model</button>
+            <button type="button" class="model-type" data-model="thermal">Thermal range</button>
+        </div>
+        <p class="model-intro">
+            <span class="model-intro-text"></span>
+            <a href="${MODEL_LEARN_URL}" target="_blank">Learn how to read model predictions.</a>
+        </p>
         <div class="row g-0">
             <div class="col-12 col-lg-8">
                 <div class="map-container model-map" style="width: 100%; position: relative;">
@@ -2427,6 +2453,7 @@ async function renderModelViewer(element, filter, layers) {
 
         if (comparing()) description += " Drag the divider to compare with current conditions.";
 
+        container.querySelector(".model-intro-text").textContent = MODEL_INTROS[state.model];
         panel.querySelector(".model-title").textContent = isForecast ? "Forecast" : "Range";
         panel.querySelector(".model-description").textContent = description;
         container.querySelector(".model-compare-label-right").textContent = `${MODEL_PERIODS[state.period]} · ${MODEL_SCENARIOS[state.scenario].split(" (")[0]}`;
@@ -2483,11 +2510,11 @@ async function renderModelViewer(element, filter, layers) {
         container.querySelectorAll(".model-type").forEach((button) => {
             button.classList.toggle("is-active", button.dataset.model === state.model);
         });
-        container.querySelectorAll(".nav-link[data-view]").forEach((tab) => {
-            tab.classList.toggle("active", tab.dataset.view === state.view);
-            tab.setAttribute("aria-pressed", tab.dataset.view === state.view);
+        container.querySelectorAll(".model-views [data-view]").forEach((button) => {
+            button.classList.toggle("is-active", button.dataset.view === state.view);
+            button.setAttribute("aria-pressed", button.dataset.view === state.view);
         });
-        container.querySelector('.nav-link[data-view="forecast"]').disabled = !hasForecasts || !canForecast;
+        container.querySelector('.model-views [data-view="forecast"]').disabled = !hasForecasts || !canForecast;
     }
 
     function update() {
@@ -2496,9 +2523,9 @@ async function renderModelViewer(element, filter, layers) {
         [primary, comparing() ? secondary : null].filter(Boolean).forEach(refreshMap);
     }
 
-    container.querySelectorAll(".nav-link[data-view]").forEach((tab) => {
-        tab.addEventListener("click", () => {
-            state.view = tab.dataset.view;
+    container.querySelectorAll(".model-views [data-view]").forEach((button) => {
+        button.addEventListener("click", () => {
+            state.view = button.dataset.view;
             update();
         });
     });

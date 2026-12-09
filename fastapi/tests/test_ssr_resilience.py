@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import dataset as dataset_mod
 import lib
+import models as models_mod
 import taxon as taxon_mod
 
 
@@ -32,6 +33,7 @@ def _make_app():
     app = FastAPI()
     app.include_router(dataset_mod.router, prefix="/dataset")
     app.include_router(taxon_mod.router, prefix="/taxon")
+    app.include_router(models_mod.router, prefix="/models")
     return app
 
 
@@ -259,3 +261,74 @@ async def test_api_get_raises_on_timeout(monkeypatch):
         await lib.api_get("https://api.obis.org/statistics?datasetid=x")
     elapsed = time.perf_counter() - start
     assert elapsed < 1.0
+
+
+STAC_ASSETS = {
+    "method=ensemble_scen=current_what=prediction": {"href": "https://example.org/current.tif", "title": "Ensemble - Current"},
+    "what=mask": {"href": "https://example.org/mask.tif", "title": "Mask"},
+    "what=thresholds": {"href": "https://example.org/thresholds.parquet", "title": "Thresholds"},
+    "what=log": {"href": "https://example.org/log.json", "title": "Model details"},
+    "what=experteval": {"href": "https://example.org/experteval.json", "title": "Expert evaluation"},
+}
+
+
+def _taxon_api(stac_assets):
+    async def fake_api(url: str, **kwargs):
+        if "api.obis.org/taxon" in url:
+            return {"results": [{"scientificName": "Gadus morhua", "taxonRank": "Species", "taxonomicStatus": "accepted", "taxonID": 126436}]}
+        if url.endswith("taxonid=126436.json"):
+            if stac_assets is None:
+                raise httpx.HTTPStatusError("forbidden", request=httpx.Request("GET", url), response=httpx.Response(403))
+            return {"assets": stac_assets}
+        if url.endswith("log.json"):
+            return {"model_fit_points": [[2092]], "algorithms": [["maxent"], ["rf"]]}
+        return {"status": ["not_evaluated"]}
+
+    return fake_api
+
+
+async def test_taxon_with_models_has_data_and_models_tabs(client, monkeypatch):
+    monkeypatch.setattr(taxon_mod, "api_get", _taxon_api(STAC_ASSETS))
+
+    resp = await client.get("/taxon/126436")
+
+    assert resp.status_code == 200
+    assert 'id="models-tab"' in resp.text
+    assert 'id="data-tab"' in resp.text
+    assert "initTaxonTabs" in resp.text
+    assert "2,092" in resp.text  # fit points from the model log
+    assert "has not yet been reviewed" in resp.text
+
+
+async def test_taxon_without_models_is_unchanged(client, monkeypatch):
+    monkeypatch.setattr(taxon_mod, "api_get", _taxon_api(None))
+
+    resp = await client.get("/taxon/126436")
+
+    assert resp.status_code == 200
+    assert "Gadus morhua" in resp.text
+    assert 'id="models-tab"' not in resp.text
+    assert "initTaxonTabs" not in resp.text
+
+
+async def test_taxon_survives_a_failing_models_service(client, monkeypatch):
+    base = _taxon_api(STAC_ASSETS)
+
+    async def broken_stac(url: str, **kwargs):
+        if url.endswith("taxonid=126436.json"):
+            raise httpx.TimeoutException("upstream timeout")
+        return await base(url, **kwargs)
+
+    monkeypatch.setattr(taxon_mod, "api_get", broken_stac)
+
+    resp = await client.get("/taxon/126436")
+
+    assert resp.status_code == 200
+    assert 'id="models-tab"' not in resp.text
+
+
+async def test_models_taxon_redirects_to_the_models_tab(client):
+    resp = await client.get("/models/taxon/126436", follow_redirects=False)
+
+    assert resp.status_code in (302, 307)
+    assert resp.headers["location"] == "/taxon/126436#models"
