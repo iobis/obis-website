@@ -69,9 +69,23 @@ The data packages will also be tested in research on phytoplankton dynamics, eDN
 
 ## Partners
 
+### Project implementation (IOC)
+
 - **IOC/OBIS** (lead): data packages, pipelines, documentation and training
 - **GOOS** (key partner): co-design, marine heatwaves use case
 - **IOCARIBE:** engagement with Caribbean Member States and regional stakeholders
+
+### Flemish research partners
+
+Flemish research institutions are central to MOZAIEK. They will be part of the project's **Scientific Advisory Board**, which provides scientific and strategic guidance throughout the project: advising on priorities and methods, reviewing the development of the data packages and helping to ensure that they meet the needs of the research community. Interested partners will also test the data packages in their own research, and can contribute pipelines relevant to their fields.
+
+- **[Flanders Marine Institute (VLIZ)](https://www.vliz.be/en)**
+- **[Flanders Research Institute for Agriculture, Fisheries and Food (ILVO)](https://ilvo.vlaanderen.be/en/)**
+- **[Ghent University](https://www.ugent.be/en)**
+
+### Marine Heatwaves Exemplar
+
+Institutions participating in the GOOS Co-design programme' Marine Heatwaves Exemplar are key partners in the project, participating in the use case about marine heatwaves in the Caribbean.
 
 ## Timeline
 
