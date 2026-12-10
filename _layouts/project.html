@@ -10,13 +10,16 @@ layout: page
             <p class="lead">{{ page.description }}</p>
             {% endif %}
             
-            {% if page.website %}
+            {% comment %}No link when the project's website is this very page.{% endcomment %}
+            {% assign own_address = "obis.org" | append: page.url %}
+            {% assign website_with_slash = page.website | append: "/" %}
+            {% if page.website %}{% unless website_with_slash contains own_address %}
             <p>
                 <a href="{{ page.website }}" target="_blank">
                     Visit the {{ page.title }} website
                 </a>
             </p>
-            {% endif %}
+            {% endunless %}{% endif %}
 
             {{ content }}
 
