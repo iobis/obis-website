@@ -107,6 +107,23 @@
                             <div class="col-md-10 text-break"><a href="{{ dataset.archive }}" target="_blank">{{ dataset.archive }}</a></div>
                         </div>
                         {% endif %}
+
+                        {% if alternate_identifiers %}
+                        <div class="row mb-2">
+                            <div class="col-md-2"><b>Alternative identifiers</b></div>
+                            <div class="col-md-10 text-break">
+                                {% for identifier in alternate_identifiers %}
+                                <div>
+                                    {% if identifier.href %}
+                                    <a href="{{ identifier.href }}" target="_blank">{{ identifier.text }}</a>
+                                    {% else %}
+                                    {{ identifier.text }}
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
                     </div>
 
                     {% if dataset.clean_contacts %}

@@ -3,7 +3,9 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from jinja2 import Environment, FileSystemLoader
 import asyncio
+import re
 from datetime import datetime
+from urllib.parse import urlsplit
 from lib import (
     api_get,
     get_statistics,
@@ -37,6 +39,86 @@ async def get_metadata(dataset_id: str):
         print(e)
         return None
     return dataset
+
+
+def alternate_identifiers_from_eml(eml):
+    alt = (eml or {}).get("eml", {}).get("dataset", {}).get("alternateIdentifier")
+    if isinstance(alt, str):
+        alt = [alt]
+    if not isinstance(alt, list):
+        return []
+    identifiers = []
+    for item in alt:
+        if isinstance(item, dict):
+            item = item.get("#text")
+        if isinstance(item, str) and item.strip():
+            identifiers.append(item.strip())
+    return identifiers
+
+
+def same_resource_url(identifier, dataset_url):
+    """True when both are the same http(s) URL, ignoring the scheme."""
+
+    def key(value):
+        if not isinstance(value, str):
+            return None
+        parts = urlsplit(value.strip())
+        if parts.scheme not in ("http", "https") or not parts.netloc:
+            return None
+        return (parts.netloc.lower(), parts.path.rstrip("/"), parts.query)
+
+    identifier_key = key(identifier)
+    return identifier_key is not None and identifier_key == key(dataset_url)
+
+
+def is_obis_dataset_page(identifier, dataset_id):
+    if not isinstance(identifier, str) or not dataset_id:
+        return False
+    parts = urlsplit(identifier.strip())
+    if parts.scheme not in ("http", "https"):
+        return False
+    host = parts.netloc.lower().removeprefix("www.")
+    if host != "obis.org":
+        return False
+    return parts.path.rstrip("/").lower() == f"/dataset/{dataset_id}".lower()
+
+
+def visible_alternate_identifiers(identifiers, dataset):
+    dataset_url = dataset.get("url")
+    dataset_id = dataset.get("id")
+    return [
+        identifier for identifier in identifiers
+        if not same_resource_url(identifier, dataset_url)
+        and not is_obis_dataset_page(identifier, dataset_id)
+    ]
+
+
+DOI_RE = re.compile(
+    r"^(?:doi:|https?://(?:dx\.)?doi\.org/)?"
+    r"(10\.\d{4,9}/[-._;()/:A-Za-z0-9]+)$",
+    re.IGNORECASE,
+)
+
+
+def display_identifier(identifier):
+    """Link DOIs to the doi.org resolver. Other URLs stay as they are."""
+    match = DOI_RE.match(identifier.strip())
+    if match:
+        url = f"https://doi.org/{match.group(1)}"
+        return {"text": url, "href": url}
+    if identifier.startswith(("http://", "https://")):
+        return {"text": identifier, "href": identifier}
+    return {"text": identifier, "href": None}
+
+
+async def get_alternate_identifiers(dataset_id: str):
+    api_url = f"https://api.obis.org/dataset/{dataset_id}/eml.json"
+    try:
+        eml = await api_get(api_url)
+    except Exception as e:
+        print(e)
+        return []
+    return alternate_identifiers_from_eml(eml)
 
 
 async def get_blacklist(dataset_id: str):
@@ -80,7 +162,7 @@ async def dataset_page(request: Request, dataset_id: str):
 
     # statistics, quality statistics, variables (parallel)
 
-    statistics, quality_statistics, variables = await asyncio.gather(
+    statistics, quality_statistics, variables, alternate_identifiers = await asyncio.gather(
         get_statistics({
             "datasetid": dataset_id
         }),
@@ -95,7 +177,13 @@ async def dataset_page(request: Request, dataset_id: str):
             "absence": "include",
             "event": "include"
         }),
+        get_alternate_identifiers(dataset_id),
     )
+
+    alternate_identifiers = [
+        display_identifier(identifier)
+        for identifier in visible_alternate_identifiers(alternate_identifiers, dataset)
+    ]
 
     # jsonld
 
@@ -107,7 +195,8 @@ async def dataset_page(request: Request, dataset_id: str):
         dataset=dataset,
         statistics=statistics,
         quality_statistics=quality_statistics,
-        jsonld=jsonld
+        jsonld=jsonld,
+        alternate_identifiers=alternate_identifiers
     )
 
     return shell_templates.TemplateResponse(
