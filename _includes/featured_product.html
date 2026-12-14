@@ -466,6 +466,22 @@
     map.on("error", onError);
   }
 
+  const occPaint = {
+    "fill-color": ["interpolate", ["linear"], ["get", "doc_count"], 1, "#2c7bb6", 10, "#abd9e9", 100, "#ffffbf", 1000, "#fdae61", 10000, "#d7191c"],
+    "fill-opacity": 0.6
+  };
+  function setOccTiles(map, tileUrl) {
+    const source = map.getSource("occ");
+    if (source && typeof source.setTiles === "function") {
+      source.setTiles([tileUrl]);
+      return;
+    }
+    if (map.getLayer("occ")) map.removeLayer("occ");
+    if (source) map.removeSource("occ");
+    map.addSource("occ", { type: "vector", tiles: [tileUrl], scheme: "xyz" });
+    map.addLayer({ id: "occ", type: "fill", source: "occ", "source-layer": "grid", paint: occPaint });
+  }
+
   const start = species[Math.floor(Math.random() * species.length)];
 
   function initMap() {
@@ -497,18 +513,9 @@
       const s = byId(id);
       document.getElementById("product-map-name").textContent = `${s.name} (${s.common})`;
       document.getElementById("product-map-link").href = `/taxon/${s.id}`;
-      if (map.getLayer("occ")) map.removeLayer("occ");
-      if (map.getSource("occ")) map.removeSource("occ");
       setLive("map-live", false);
       watchGrid(map, "map-live", () => show(select.value));
-      map.addSource("occ", { type: "vector", tiles: [`https://api.obis.org/occurrence/tile/{x}/{y}/{z}.mvt?taxonid=${s.id}`] });
-      map.addLayer({
-        id: "occ", type: "fill", source: "occ", "source-layer": "grid",
-        paint: {
-          "fill-color": ["interpolate", ["linear"], ["get", "doc_count"], 1, "#2c7bb6", 10, "#abd9e9", 100, "#ffffbf", 1000, "#fdae61", 10000, "#d7191c"],
-          "fill-opacity": 0.6
-        }
-      });
+      setOccTiles(map, `https://api.obis.org/occurrence/tile/{x}/{y}/{z}.mvt?taxonid=${s.id}`);
     }
     map.on("load", () => show(select.value));
     select.addEventListener("change", () => show(select.value));
@@ -648,19 +655,10 @@
     const ready = new Promise(res => m.on("load", res));
     let fitHandler = null;
     m.showArea = (areaid, fit) => ready.then(() => {
-      if (m.getLayer("occ")) m.removeLayer("occ");
-      if (m.getSource("occ")) m.removeSource("occ");
       if (fitHandler) m.off("sourcedata", fitHandler);
       m.fitBounds([[-180, -70], [180, 80]], { duration: 0 });
       watchGrid(m, null, () => m.showArea(areaid, fit));
-      m.addSource("occ", { type: "vector", tiles: [`https://api.obis.org/occurrence/tile/{x}/{y}/{z}.mvt?areaid=${areaid}`] });
-      m.addLayer({
-        id: "occ", type: "fill", source: "occ", "source-layer": "grid",
-        paint: {
-          "fill-color": ["interpolate", ["linear"], ["get", "doc_count"], 1, "#2c7bb6", 10, "#abd9e9", 100, "#ffffbf", 1000, "#fdae61", 10000, "#d7191c"],
-          "fill-opacity": 0.6
-        }
-      });
+      setOccTiles(m, `https://api.obis.org/occurrence/tile/{x}/{y}/{z}.mvt?areaid=${areaid}`);
       if (!fit) return;
       // Zoom to the area once its grid has loaded (areas have no bounding box in the API).
       fitHandler = e => {
