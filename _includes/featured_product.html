@@ -96,6 +96,10 @@
     position: relative;
     height: 380px;
   }
+  #product-chart {
+    width: 100%;
+    height: 100%;
+  }
   .product-stats {
     font-size: 0.9rem;
   }
@@ -286,7 +290,7 @@
           </div>
           <div class="product-stats" id="product-chart-stats"></div>
         </div>
-        <div id="product-chart-wrap"><canvas id="product-chart" role="img" aria-label="Number of OBIS records per year for the selected species"></canvas></div>
+        <div id="product-chart-wrap"><div id="product-chart" role="img" aria-label="Number of OBIS records per year for the selected species"></div></div>
         <p class="product-caption">
           <strong>OBIS Species Statistics:</strong> Number of occurrence records of <em id="product-chart-name"></em> in OBIS by year of observation. Hover over the bars to see exact values. Changes over time reflect sampling and data publication effort as well as changes in the species itself. <span class="product-live" id="chart-live" hidden>Live data from OBIS, <time></time>.</span> <a id="product-chart-link" href="#">Explore the records for this species ›</a>
         </p>
@@ -385,7 +389,6 @@
 </section>
 
 {% include map_libraries.html %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 (function() {
   const species = [
@@ -522,13 +525,29 @@
     return map;
   }
 
+  // Same Plotly build as taxon/dataset/explore pages; loaded on first chart-tab open.
+  function loadPlotly() {
+    if (window.Plotly) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.plot.ly/plotly-3.0.1.min.js";
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error("Plotly failed to load"));
+      document.head.appendChild(s);
+    });
+  }
+
   function initChart() {
     const select = document.getElementById("product-chart-species");
     const mode = document.getElementById("product-chart-mode");
     const from = document.getElementById("product-chart-from");
+    const el = document.getElementById("product-chart");
+    const wrap = document.getElementById("product-chart-wrap");
+    const statsEl = document.getElementById("product-chart-stats");
     fill(select);
     select.value = start.id;
-    let chart, years = [];
+    let years = [];
+    let plotted = false;
 
     function draw() {
       const s = byId(select.value);
@@ -536,7 +555,14 @@
       document.getElementById("product-chart-link").href = `/taxon/${s.id}`;
       const min = Number(from.value);
       const all = years.filter(d => d.year >= (min || 0));
-      if (!all.length) return;
+      if (!years.length || !window.Plotly) return;
+      clearOverlay(wrap);
+      if (!all.length) {
+        // Nothing in this period: don't leave the previous species' chart on screen
+        if (plotted) { Plotly.purge(el); plotted = false; }
+        showOverlay(wrap, null, "No records with a year of observation in this period.");
+        return;
+      }
       const first = all[0].year, last = all[all.length - 1].year;
       const lookup = Object.fromEntries(all.map(d => [d.year, d.records]));
       const labels = [], values = [];
@@ -548,59 +574,90 @@
         values.push(mode.value === "cumulative" ? total : v);
       }
       const cumulative = mode.value === "cumulative";
-      const data = {
-        labels,
-        datasets: [{
-          label: cumulative ? "Cumulative records" : "Records",
-          data: values,
-          backgroundColor: "#2f6fef",
-          borderColor: "#2f6fef",
-          borderWidth: cumulative ? 2 : 0,
-          pointRadius: 0,
-          fill: false,
-          tension: 0.1
-        }]
-      };
-      if (chart) chart.destroy();
-      chart = new Chart(document.getElementById("product-chart"), {
-        type: cumulative ? "line" : "bar",
-        data,
-        options: {
-          maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
-          plugins: {
-            legend: { display: false },
-            tooltip: { callbacks: { label: c => `${c.parsed.y.toLocaleString()} ${cumulative ? "records to date" : "records"}` } }
-          },
-          scales: {
-            x: { grid: { display: false }, ticks: { maxTicksLimit: 12 }, title: { display: true, text: "Year of observation" } },
-            y: { beginAtZero: true, grace: "5%", ticks: { callback: v => Number(v).toLocaleString() }, title: { display: true, text: cumulative ? "Cumulative number of records" : "Number of records" } }
+      const trace = cumulative
+        ? {
+            type: "scatter",
+            mode: "lines",
+            x: labels,
+            y: values,
+            line: { color: "#2f6fef", width: 2 },
+            hovertemplate: "%{y:,.0f} records to date<extra></extra>"
           }
+        : {
+            type: "bar",
+            x: labels,
+            y: values,
+            marker: { color: "#2f6fef" },
+            hovertemplate: "%{y:,.0f} records<extra></extra>"
+          };
+      const layout = {
+        height: 380,
+        margin: { l: 60, r: 16, t: 16, b: 52 },
+        showlegend: false,
+        bargap: 0.15,
+        hovermode: "x unified",
+        hoverlabel: { bgcolor: "#ffffff", bordercolor: "#dee2e6", font: { color: "#212529" } },
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)",
+        font: { color: "#212529", size: 12 },
+        xaxis: {
+          title: { text: "Year of observation", standoff: 8 },
+          showgrid: false,
+          zeroline: false,
+          tickformat: "d",
+          nticks: 12,
+          fixedrange: true
+        },
+        yaxis: {
+          title: { text: cumulative ? "Cumulative number of records" : "Number of records", standoff: 8 },
+          // Fixed range so the axis stays put while the values grow from zero
+          range: [0, (Math.max(...values) || 1) * 1.05],
+          gridcolor: "#eef2f5",
+          zeroline: false,
+          tickformat: ",.0f",
+          fixedrange: true,
+          automargin: true
         }
+      };
+      const config = { responsive: true, displayModeBar: false };
+      // Draw at zero first, then grow to the real values (like the old Chart.js bars)
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const initial = reduce ? trace : { ...trace, y: values.map(() => 0) };
+      const run = plotted
+        ? Plotly.react(el, [initial], layout, config)
+        : Plotly.newPlot(el, [initial], layout, config);
+      plotted = true;
+      if (reduce) return run;
+      // Not returned: an animation interrupted by the next draw never settles its promise
+      return run.then(() => {
+        Plotly.animate(el,
+          { data: [{ y: values }], traces: [0] },
+          { transition: { duration: 600, easing: "cubic-out" }, frame: { duration: 600, redraw: false }, mode: "immediate" }
+        );
       });
     }
 
-    const wrap = document.getElementById("product-chart-wrap");
-    const statsEl = document.getElementById("product-chart-stats");
     function load() {
       const id = select.value;
       clearOverlay(wrap);
       setLive("chart-live", false);
       statsEl.innerHTML = '<span class="product-loading">Loading…</span>';
-      Promise.all([
+      loadPlotly().then(() => Promise.all([
         getJSON(`https://api.obis.org/v3/statistics/years?taxonid=${id}`),
         getJSON(`https://api.obis.org/v3/statistics?taxonid=${id}`)
-      ]).then(([y, stats]) => {
+      ])).then(([y, stats]) => {
         if (select.value !== id) return;
         years = y.sort((a, b) => a.year - b.year);
         statsEl.innerHTML =
           `<strong>${stats.records.toLocaleString()}</strong> records from <strong>${stats.datasets.toLocaleString()}</strong> datasets`;
-        draw();
+        return draw();
+      }).then(() => {
+        if (select.value !== id) return;
         setLive("chart-live", true);
       }).catch(() => {
         if (select.value !== id) return;
         years = [];
-        if (chart) { chart.destroy(); chart = null; }
+        if (plotted && window.Plotly) { Plotly.purge(el); plotted = false; }
         statsEl.textContent = "";
         showOverlay(wrap, load);
       });
@@ -609,6 +666,11 @@
     mode.addEventListener("change", draw);
     from.addEventListener("change", draw);
     load();
+    return {
+      resize() {
+        if (plotted && window.Plotly) Plotly.Plots.resize(el);
+      }
+    };
   }
 
   // Shared helpers for the area-based products (high seas, national profiles)
