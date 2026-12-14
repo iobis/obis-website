@@ -1902,14 +1902,14 @@ function renderMap(element, filter) {
     });
 }
 const TITILER_URL = "https://titiler.geo.obis.org";
-const MODEL_RANGE_RGB = [186, 72, 127]; // --taxon
+const MODEL_RANGE_RGB = [8, 81, 156]; // dark blue from the Blues scale, apart from the thermal --mof
 const MODEL_THERMAL_RGB = [100, 141, 179]; // --mof
 const MODEL_OCEAN_RGB = [219, 219, 220]; // map background, so the mask reads as "not modelled"
 const MODEL_FIT_REGION_BAND = 3;
 const MODEL_LEARN_URL = "https://iobis.github.io/mpaeu_docs/understanding.html";
 
 const MODEL_INTROS = {
-    sdm: "Species distribution models (SDMs) relate the locations where a species has been recorded to environmental conditions such as temperature, salinity and depth. The model then estimates how suitable each part of the ocean is for the species, which can be shown as a range or as a continuous suitability, now and under future climate scenarios.",
+    sdm: "Species distribution models (SDMs) relate the locations where a species has been recorded to environmental conditions such as temperature, salinity and depth. The model then estimates how suitable each part of the ocean is for the species, which can be shown as a range or as a continuous suitability, now and under future climate scenarios. The maps show the potential range: the areas where conditions are suitable, which does not mean that the species occurs everywhere within them.",
     thermal: "The thermal range shows where the sea temperature is within the limits at which the species has been recorded. It is a simple, temperature-only view of where the species could live, and it does not account for other factors such as depth, salinity or food.",
 };
 
@@ -1944,24 +1944,21 @@ const MODEL_MASKS = [
 const MODEL_BASIC_METRICS = [
     {
         column: "cbi",
-        name: "Continuous Boyce index (CBI)",
-        text: "Checks that the areas rated as more suitable really hold more records. Above 0 is better than random, 1 is perfect.",
-        min: -1, max: 1, reference: 0,
-        ratings: [[0.8, "Excellent"], [0.5, "Good"], [0.3, "Fair"]]
+        short: "CBI",
+        name: "Continuous Boyce index",
+        text: "Checks that the areas rated as more suitable really hold more records. Above 0 is better than random, 1 is perfect."
     },
     {
         column: "auc",
-        name: "Area under the curve (AUC)",
-        text: "How well the model tells places where the species occurs from places where it does not. 0.5 is no better than chance, 1 is perfect.",
-        min: 0, max: 1, reference: 0.5,
-        ratings: [[0.9, "Excellent"], [0.8, "Good"], [0.7, "Fair"]]
+        short: "AUC",
+        name: "Area under the curve",
+        text: "How well the model tells places where the species occurs from places where it does not. 0.5 is no better than chance, 1 is perfect."
     },
     {
         column: "tss_p10",
-        name: "True skill statistic (TSS)",
-        text: "Balance between correctly predicting presences and absences, using the P10 threshold. Above 0 is better than random, 1 is perfect.",
-        min: -1, max: 1, reference: 0,
-        ratings: [[0.8, "Excellent"], [0.6, "Good"], [0.4, "Fair"]]
+        short: "TSS",
+        name: "True skill statistic",
+        text: "Balance between correctly predicting presences and absences, using the P10 threshold. Above 0 is better than random, 1 is perfect."
     }
 ];
 
@@ -2022,6 +2019,7 @@ function initTaxonTabs(taxonId, layers) {
             renderModelViewer("model-viewer", { taxonid: taxonId }, layers);
             renderModelMetrics("model-metrics", layers.cvmetrics);
             renderResponseCurves("model-respcurves", layers.respcurves, layers.varimportance);
+            if (layers.thermal) renderThermalInfo("model-thermlimits", "model-thermdensity", layers.thermmetrics);
         }
         history.replaceState(null, "", "#models");
     });
@@ -2159,7 +2157,7 @@ async function renderModelViewer(element, filter, layers) {
                     <div class="model-section">
                         <span class="model-label">Records</span>
                         <div class="model-switch-row">
-                            <span class="model-dot" style="background: var(--tags);"></span>
+                            <span class="model-dot" style="background: var(--taxon);"></span>
                             <span>OBIS records</span>
                             ${switchButton('data-record="obis" aria-label="OBIS records"')}
                         </div>
@@ -2225,7 +2223,7 @@ async function renderModelViewer(element, filter, layers) {
         const method = currentMethod();
         const cogUrl = view === "range" ? method.current : method.forecasts[`${state.scenario}_${state.period}`];
         return state.continuous
-            ? modelTileUrl(cogUrl, { bidx: 1, rescale: "0,100", colormap_name: "purd" })
+            ? modelTileUrl(cogUrl, { bidx: 1, rescale: "0,100", colormap_name: "blues" })
             : modelRangeTileUrl(cogUrl, thresholdValue());
     }
 
@@ -2270,7 +2268,7 @@ async function renderModelViewer(element, filter, layers) {
                 type: "circle",
                 source: "obis-records",
                 "source-layer": "grid",
-                paint: { "circle-radius": 3.5, "circle-color": "#2f6fef", "circle-opacity": 0.6, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1, "circle-stroke-opacity": 0.9 }
+                paint: { "circle-radius": 3.5, "circle-color": "#BA487F", "circle-opacity": 0.6, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1, "circle-stroke-opacity": 0.9 }
             }, "training-records");
         }
         if (map.getLayer("obis-records")) {
@@ -2454,6 +2452,9 @@ async function renderModelViewer(element, filter, layers) {
         if (comparing()) description += " Drag the divider to compare with current conditions.";
 
         container.querySelector(".model-intro-text").textContent = MODEL_INTROS[state.model];
+        document.querySelectorAll("[data-model-info]").forEach((element) => {
+            element.hidden = element.dataset.modelInfo !== state.model;
+        });
         panel.querySelector(".model-title").textContent = isForecast ? "Forecast" : "Range";
         panel.querySelector(".model-description").textContent = description;
         container.querySelector(".model-compare-label-right").textContent = `${MODEL_PERIODS[state.period]} · ${MODEL_SCENARIOS[state.scenario].split(" (")[0]}`;
@@ -2467,7 +2468,6 @@ async function renderModelViewer(element, filter, layers) {
         statsElement.hidden = !stats;
         if (stats) {
             statsElement.innerHTML = `
-                <div><dt>Temperature at records (5 to 95%)</dt><dd>${stats.limits["q_0.05"].toFixed(1)} to ${stats.limits["q_0.95"].toFixed(1)} °C</dd></div>
                 <div><dt>Area within range</dt><dd>${(stats.area.area / 1e6).toFixed(1)} million km²</dd></div>
             `;
         }
@@ -2533,6 +2533,8 @@ async function renderModelViewer(element, filter, layers) {
         button.addEventListener("click", () => {
             state.model = button.dataset.model;
             update();
+            // plots drawn while hidden need to pick up their real width
+            window.dispatchEvent(new Event("resize"));
         });
     });
     methodSelect.addEventListener("change", () => {
@@ -2639,30 +2641,19 @@ async function renderModelMetrics(element, url) {
     };
 
     function drawBasic() {
-        const rows = MODEL_BASIC_METRICS.map((metric) => {
+        const tiles = MODEL_BASIC_METRICS.map((metric) => {
             const summary = summarize(metric.column);
             if (!summary) return "";
-            const rating = (metric.ratings.find(([minimum]) => summary.mean >= minimum) || [0, "Poor"])[1];
-            const position = (value) => `${Math.min(Math.max((value - metric.min) / (metric.max - metric.min), 0), 1) * 100}%`;
             return `
-                <div class="model-metric">
-                    <div class="d-flex justify-content-between align-items-baseline">
-                        <span class="model-metric-name">${metric.name}</span>
-                        <span><strong>${summary.mean.toFixed(2)}</strong> <span class="text-secondary small">± ${summary.sd.toFixed(2)}</span></span>
-                    </div>
-                    <div class="model-metric-bar" role="img" aria-label="${metric.name}: ${summary.mean.toFixed(2)}, ${rating}">
-                        <div class="model-metric-fill" style="width: ${position(summary.mean)};"></div>
-                        <div class="model-metric-reference" style="left: ${position(metric.reference)};"></div>
-                    </div>
-                    <div class="d-flex gap-2 align-items-baseline">
-                        <span class="model-metric-rating">${rating}</span>
-                        <span class="model-metric-text">${metric.text}</span>
-                    </div>
+                <div class="col-12 col-sm-4">
+                    <div class="model-metric-value">${summary.mean.toFixed(2)}</div>
+                    <div class="model-metric-name">${metric.short}<span>${metric.name}</span></div>
+                    <p class="model-metric-text">${metric.text}</p>
                 </div>`;
         }).join("");
 
-        container.innerHTML = rows
-            ? `${rows}<p class="model-curve-note">Averages (± standard deviation) over ${folds.length} cross-validation folds of the ensemble model. The line in each bar marks the level of a random model. Show the advanced options for all the metrics.</p>`
+        container.innerHTML = tiles
+            ? `<div class="row g-3">${tiles}</div><p class="model-curve-note">Averages over ${folds.length} cross-validation folds of the ensemble model. Turn on the advanced options for all the metrics.</p>`
             : "<p>No model metrics available.</p>";
     }
 
@@ -2692,6 +2683,97 @@ async function renderModelMetrics(element, url) {
             drawBasic();
         }
     });
+}
+
+async function renderThermalInfo(limitsElement, densityElement, url) {
+    const limitsContainer = document.getElementById(limitsElement);
+    const densityContainer = document.getElementById(densityElement);
+    const showMessage = (message) => {
+        limitsContainer.innerHTML = `<p>${message}</p>`;
+        densityContainer.innerHTML = "";
+    };
+    if (!url) {
+        showMessage("No thermal metrics available.");
+        return;
+    }
+    limitsContainer.innerHTML = "<p>Loading...</p>";
+
+    let metrics;
+    try {
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error(`HTTP error ${response.status}`);
+        }
+        metrics = await response.json();
+    } catch (error) {
+        showMessage("Error fetching thermal metrics.");
+        console.error(error);
+        return;
+    }
+
+    const current = metrics.limits.find((row) => row.scenario === "current");
+    if (!current) {
+        showMessage("No thermal metrics available.");
+        return;
+    }
+    const temperature = [].concat(metrics.sst_depth)[0] === "depthsurf" ? "Sea surface temperature" : "Sea temperature";
+    const limit = (value, name, text) => `
+        <div class="col-6">
+            <div class="model-metric-value">${value.toFixed(1)} °C</div>
+            <div class="model-metric-name">${name}</div>
+            <p class="model-metric-text">${text}</p>
+        </div>`;
+
+    limitsContainer.innerHTML = `
+        <div class="row g-3">
+            ${limit(current["q_0.05"], "Lower limit", "5th percentile of the temperature at the occurrence records.")}
+            ${limit(current["q_0.95"], "Upper limit", "95th percentile of the temperature at the occurrence records.")}
+        </div>
+        <p class="model-curve-note"><span>${temperature} from <a href="https://www.bio-oracle.org/" target="_blank">Bio-ORACLE</a> at the occurrence records, following the method of the <a href="https://github.com/iobis/speedy" target="_blank">speedy</a> package. The thermal range covers the areas where the temperature is between these limits.</span></p>`;
+
+    const gaussian = (x) => Math.exp(-((x - current.mean_v) ** 2) / (2 * current.sd_v ** 2)) / (current.sd_v * Math.sqrt(2 * Math.PI));
+    const futureColors = { ssp126: "#9ecae1", ssp245: "#6baed6", ssp370: "#4292c6", ssp460: "#2171b5", ssp585: "#084594" };
+    const futures = Object.keys(futureColors)
+        .map((scenario) => metrics.limits.find((row) => row.scenario === scenario && row.period === "dec100"))
+        .filter(Boolean);
+
+    const marks = [current.mean_v - 3.5 * current.sd_v, current.mean_v + 3.5 * current.sd_v, current["q_0.05"], current["q_0.95"], ...futures.map((row) => row["q_0.5"])];
+    const xMin = Math.min(...marks);
+    const xMax = Math.max(...marks);
+    const x = Array.from({ length: 121 }, (_, i) => xMin + (xMax - xMin) * i / 120);
+    const peak = gaussian(current.mean_v);
+
+    const rule = (value, name, color, options = {}) => ({
+        x: Array(21).fill(value),
+        y: Array.from({ length: 21 }, (_, i) => peak * 1.1 * i / 20),
+        mode: "lines",
+        name: name,
+        line: { color: color, width: 1.5, dash: options.dash || "solid" },
+        legendgroup: options.group,
+        showlegend: options.showlegend !== false,
+        hovertemplate: `${options.hover || name}: ${value.toFixed(1)} °C<extra></extra>`
+    });
+
+    const data = [
+        { x: x, y: x.map(gaussian), mode: "lines", fill: "tozeroy", fillcolor: "#f1f5f9", line: { color: "#64748b", width: 1.5 }, showlegend: false, hovertemplate: "%{x:.1f} °C<extra></extra>" },
+        rule(current["q_0.05"], "5% and 95% (current)", "#94a3b8", { dash: "dash", group: "limits", hover: "5% (current)" }),
+        rule(current["q_0.95"], "5% and 95% (current)", "#94a3b8", { dash: "dash", group: "limits", showlegend: false, hover: "95% (current)" }),
+        rule(current["q_0.5"], "Median current", "#BA487F"),
+        ...futures.map((row) => rule(row["q_0.5"], `Median ${MODEL_SCENARIOS[row.scenario].split(" (")[0]} 2100`, futureColors[row.scenario]))
+    ];
+
+    densityContainer.innerHTML = `
+        <div style="height: 340px;"></div>
+        <p class="model-curve-note">Curve approximated from the mean and standard deviation of the current temperature at the occurrence records. Future lines show the median temperature at the same locations in 2100.</p>`;
+
+    Plotly.newPlot(densityContainer.firstElementChild, data, {
+        height: 340,
+        margin: { l: 10, r: 10, b: 40, t: 10, pad: 0 },
+        xaxis: { title: { text: `${temperature} (°C)`, standoff: 10 }, fixedrange: true, zeroline: false, automargin: true },
+        yaxis: { visible: false, fixedrange: true, range: [0, peak * 1.15] },
+        legend: { orientation: "h", x: 0, y: -0.25, font: { size: 11 } },
+        hovermode: "closest"
+    }, { responsive: true, displayModeBar: false });
 }
 
 async function renderResponseCurves(element, curvesUrl, importanceUrl) {

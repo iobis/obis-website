@@ -1142,19 +1142,19 @@ a.meeting-badge {
     vertical-align: middle;
 }
 
-/* ColorBrewer PuRd, as rendered by titiler */
+/* ColorBrewer Blues, as rendered by titiler */
 .model-legend-ramp {
     height: 12px;
     margin-bottom: 0.25rem;
     border-radius: 3px;
-    background: linear-gradient(to right, #f7f4f9, #e7e1ef, #d4b9da, #c994c7, #df65b0, #e7298a, #ce1256, #980043, #67001f);
+    background: linear-gradient(to right, #f7fbff, #deebf7, #c6dbef, #9ecae1, #6baed6, #4292c6, #2171b5, #08519c, #08306b);
 }
 
 .model-curve-note {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    margin: 0.25rem 0 0;
+    margin: 1.2rem 0 0;
     font-size: 0.75rem;
     color: #6c757d;
 }
@@ -1182,45 +1182,27 @@ a.meeting-badge {
     color: #6c757d;
 }
 
-.model-metric + .model-metric {
-    margin-top: 1.1rem;
+.model-metric-value {
+    font-size: 2.75rem;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--mof);
 }
 
 .model-metric-name {
+    margin-bottom: 0.35rem;
     font-size: 0.9rem;
     font-weight: 600;
 }
 
-.model-metric-bar {
-    position: relative;
-    height: 6px;
-    margin: 0.4rem 0 0.45rem;
-    border-radius: 3px;
-    background-color: #e9ecef;
-}
-
-.model-metric-fill {
-    height: 100%;
-    border-radius: 3px;
-    background-color: var(--mof);
-}
-
-.model-metric-reference {
-    position: absolute;
-    top: -3px;
-    width: 2px;
-    height: 12px;
-    background-color: var(--black);
-}
-
-.model-metric-rating {
-    flex-shrink: 0;
+.model-metric-name span {
+    display: block;
     font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--mof);
+    font-weight: normal;
 }
 
 .model-metric-text {
+    margin: 0;
     font-size: 0.8rem;
     color: #6c757d;
 }

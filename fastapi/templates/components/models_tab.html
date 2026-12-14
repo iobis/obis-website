@@ -3,14 +3,25 @@
 
 <div id="model-viewer"></div>
 
-<div class="row g-4 mt-2">
+<div class="row g-4 mt-2" data-model-info="sdm">
     <div class="col-12 col-lg-6">
         <h5>Model metrics</h5>
         <div id="model-metrics"></div>
     </div>
     <div class="col-12 col-lg-6">
-        <h5>Response curves</h5>
+        <h5>Partial response curves</h5>
         <div id="model-respcurves"></div>
+    </div>
+</div>
+
+<div class="row g-4 mt-2" data-model-info="thermal" hidden>
+    <div class="col-12 col-lg-6">
+        <h5>Estimated thermal limits</h5>
+        <div id="model-thermlimits"></div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <h5>Thermal range (density)</h5>
+        <div id="model-thermdensity"></div>
     </div>
 </div>
 
