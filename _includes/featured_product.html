@@ -653,25 +653,34 @@
     m.addControl(new maplibregl.FullscreenControl(), "top-right");
     m.addControl(new maplibregl.ScaleControl(), "bottom-left");
     const ready = new Promise(res => m.on("load", res));
-    let fitHandler = null;
+    let fitToken = 0;
+    const worldBounds = [[-180, -70], [180, 80]];
+    // Prefer /occurrence/extent for camera bounds. Skip the call when not fitting
+    // (e.g. All high seas) and ignore wrapped / near-global boxes.
+    function boundsFromExtent(extent) {
+      if (!extent || extent.wrapped || !extent.bbox) return null;
+      const [w, s, e, n] = extent.bbox;
+      if (!(e > w) || e - w >= 300) return null;
+      return [[w, s], [e, n]];
+    }
     m.showArea = (areaid, fit) => ready.then(() => {
-      if (fitHandler) m.off("sourcedata", fitHandler);
-      m.fitBounds([[-180, -70], [180, 80]], { duration: 0 });
+      const token = ++fitToken;
       watchGrid(m, null, () => m.showArea(areaid, fit));
       setOccTiles(m, `https://api.obis.org/occurrence/tile/{x}/{y}/{z}.mvt?areaid=${areaid}`);
-      if (!fit) return;
-      // Zoom to the area once its grid has loaded (areas have no bounding box in the API).
-      fitHandler = e => {
-        if (e.sourceId !== "occ" || !m.isSourceLoaded("occ")) return;
-        m.off("sourcedata", fitHandler); fitHandler = null;
-        let w = 180, s = 90, east = -180, n = -90;
-        m.querySourceFeatures("occ", { sourceLayer: "grid" }).forEach(f => {
-          const walk = c => typeof c[0] === "number" ? (w = Math.min(w, c[0]), east = Math.max(east, c[0]), s = Math.min(s, c[1]), n = Math.max(n, c[1])) : c.forEach(walk);
-          walk(f.geometry.coordinates);
-        });
-        if (east > w && east - w < 300) m.fitBounds([[w, s], [east, n]], { padding: 30, maxZoom: 7, duration: 600 });
-      };
-      m.on("sourcedata", fitHandler);
+
+      if (!fit) {
+        m.fitBounds(worldBounds, { duration: 600 });
+        return;
+      }
+
+      getJSON(`https://api.obis.org/occurrence/extent?areaid=${areaid}`).then(extent => {
+        if (token !== fitToken) return;
+        const b = boundsFromExtent(extent);
+        m.fitBounds(b || worldBounds, { padding: b ? 30 : 0, maxZoom: 7, duration: 600 });
+      }).catch(() => {
+        if (token !== fitToken) return;
+        m.fitBounds(worldBounds, { duration: 600 });
+      });
     });
     return m;
   }
