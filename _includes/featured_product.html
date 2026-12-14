@@ -1,5 +1,5 @@
-<!-- Featured data product: four products in accessible tabs, High Seas Biodiversity by default.
-     ?product=highseas|national|map|chart selects a tab on load; switching tabs updates that parameter.
+<!-- Featured data product: five products in accessible tabs, High Seas Biodiversity by default.
+     ?product=highseas|national|map|chart|range selects a tab on load; switching tabs updates that parameter.
      Each product is initialised the first time its tab is shown. -->
 <style>
   .section-product {
@@ -226,13 +226,14 @@
 <section class="section-product">
   <div class="container">
     <h2>Featured OBIS data products</h2>
-    <p class="product-lead">Explore marine biodiversity data with these four interactive tools built on contributions from the OBIS community.</p>
+    <p class="product-lead">Explore marine biodiversity data with these five interactive tools built on contributions from the OBIS community.</p>
 
     <div class="product-tabs" role="tablist" aria-label="Featured data products">
       <button type="button" class="product-tab" role="tab" id="fp-tab-highseas" aria-controls="fp-panel-highseas" aria-selected="false" tabindex="-1" data-product="highseas">High Seas Biodiversity</button>
       <button type="button" class="product-tab" role="tab" id="fp-tab-national" aria-controls="fp-panel-national" aria-selected="false" tabindex="-1" data-product="national">National Profiles</button>
       <button type="button" class="product-tab" role="tab" id="fp-tab-map" aria-controls="fp-panel-map" aria-selected="false" tabindex="-1" data-product="map">Occurrence Maps</button>
       <button type="button" class="product-tab" role="tab" id="fp-tab-chart" aria-controls="fp-panel-chart" aria-selected="false" tabindex="-1" data-product="chart">Species Statistics</button>
+      <button type="button" class="product-tab" role="tab" id="fp-tab-range" aria-controls="fp-panel-range" aria-selected="false" tabindex="-1" data-product="range">Potential Species Range</button>
     </div>
 
     <!-- 1. Species occurrence map -->
@@ -384,11 +385,22 @@
       </div>
     </div>
 
+    <!-- 5. Species range models -->
+    <div class="featured-product" id="fp-panel-range" role="tabpanel" aria-labelledby="fp-tab-range" tabindex="0" data-product="range" data-name="OBIS Species Distribution Models" hidden>
+      <p class="product-intro">
+        <strong>Where could a species live?</strong> Occurrence records only show where a species has been sampled. Species distribution models combine these records with environmental data such as temperature, salinity and depth to estimate where conditions are suitable for the species. Choose a species to see its potential range, and zoom in on a region to see where the model predicts the most suitable habitat.
+      </p>
+      <div class="product-panel">
+        <div id="product-range"></div>
+      </div>
+    </div>
+
     <p style="text-align: center; margin-top: 2.5rem; font-size: 1.53rem;"><a href="https://products.obis.org" target="_blank" class="usecase-read-more"><strong>Browse all OBIS data products and tools ›</strong></a></p>
   </div>
 </section>
 
 {% include map_libraries.html %}
+<script src="/assets/range-map-plugin.js"></script>
 <script>
 (function() {
   const species = [
@@ -887,8 +899,12 @@
     return map;
   }
 
+  function initRange() {
+    return renderRangeMap("product-range");
+  }
+
   // Tabs: one product visible at a time; each is initialised the first time it is shown.
-  const inits = { highseas: initHighSeas, national: initNational, map: initMap, chart: initChart };
+  const inits = { highseas: initHighSeas, national: initNational, map: initMap, chart: initChart, range: initRange };
   const instances = {};
   const tabs = Array.from(document.querySelectorAll(".product-tab"));
   const panels = Array.from(document.querySelectorAll(".featured-product"));
