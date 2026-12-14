@@ -768,9 +768,9 @@
         showError(statsEl, load);
         document.getElementById("np-redlist").innerHTML = '<li class="product-loading">Not available.</li>';
       });
-      getJSON(`${API}/dataset?areaid=${id}&size=1000`).then(d => {
+      getJSON(`${API}/dataset?areaid=${id}&size=6`).then(d => {
         if (my !== token) return;
-        const top = d.results.sort((a, b) => (b.records || 0) - (a.records || 0)).slice(0, 6);
+        const top = d.results || [];
         if (!top.length) { dsEl.innerHTML = '<span class="product-loading">No datasets yet for these waters.</span>'; return; }
         dsEl.innerHTML = `<table class="table table-sm dataset-table"><thead><tr><th>Dataset</th><th>Data creators</th><th>Licence</th><th class="text-end">Records here</th></tr></thead><tbody>${
           top.map(x => `<tr><td><a href="/dataset/${x.id}">${esc(x.title)}</a></td><td>${esc(creators(x))}</td><td>${licence(x.intellectualrights)}</td><td class="text-end">${fmt(x.records || 0)}</td></tr>`).join("")
