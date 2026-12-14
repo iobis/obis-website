@@ -724,25 +724,38 @@
     return map;
   }
 
-  function licence(text) {
-    const t = (text || "").toLowerCase();
-    if (t.includes("waived all rights") || t.includes("cc0") || t.includes("public domain")) return "CC0";
-    if (t.includes("noncommercial") || t.includes("non-commercial") || t.includes("by-nc")) return "CC BY-NC";
-    if (t.includes("attribution") || t.includes("cc-by") || t.includes("cc by")) return "CC BY";
-    return "See dataset";
-  }
-
   // Who created the data: dataset creators first, then contacts, then institutes.
   // The IOC/OBIS Secretariat is skipped: it appears on datasets it hosts, not ones it owns.
+  // Returns HTML (org names escaped); may include a "+N more" link to the dataset page.
   function creators(x) {
-    const host = o => !o || /intergovernmental oceanographic commission|obis secretariat/i.test(o);
-    const clean = o => o.split(";")[0].trim().slice(0, 90);
-    const pick = roles => (x.contacts || []).filter(c => roles.includes(c.type || c.role)).map(c => c.organization).filter(o => !host(o));
+    const host = o => /intergovernmental oceanographic commission|obis secretariat/i.test(o);
+    const display = o => o.trim().replace(/\s+/g, " ").slice(0, 120);
+    // Dedupe key: case-fold, collapse space, strip a trailing "(ACRONYM)" so
+    // "… Forest" and "… Forest (INBO)" collapse to one entry.
+    const key = o => display(o).toLowerCase().replace(/\s*\([^)]{1,15}\)\s*$/, "").trim();
+    const pick = roles => (x.contacts || [])
+      .filter(c => roles.includes(c.type || c.role))
+      .map(c => c.organization)
+      .filter(o => o && String(o).trim() && !host(o));
+
     let orgs = pick(["creator"]);
     if (!orgs.length) orgs = pick(["contact", "associatedParty"]);
-    if (!orgs.length) orgs = (x.institutes || []).map(i => i.name).filter(o => !host(o));
-    orgs = [...new Set(orgs.map(clean))].slice(0, 2);
-    return orgs.length ? orgs.join("; ") : "Not specified";
+    if (!orgs.length) orgs = (x.institutes || []).map(i => i.name).filter(o => o && !host(o));
+
+    const seen = new Map();
+    for (const o of orgs) {
+      const k = key(o);
+      if (!k || seen.has(k)) continue;
+      seen.set(k, display(o));
+    }
+    const unique = [...seen.values()];
+    if (!unique.length) return "Not specified";
+
+    const shown = unique.slice(0, 4);
+    const more = unique.length - shown.length;
+    let html = shown.map(o => esc(o)).join("; ");
+    if (more > 0) html += `; <a href="/dataset/${esc(x.id)}">+${more} more</a>`;
+    return html;
   }
   const countryName = n => n.replace(/: all$/, "");
 
@@ -780,8 +793,8 @@
         if (my !== token) return;
         const top = d.results || [];
         if (!top.length) { dsEl.innerHTML = '<span class="product-loading">No datasets yet for these waters.</span>'; return; }
-        dsEl.innerHTML = `<table class="table table-sm dataset-table"><thead><tr><th>Dataset</th><th>Data creators</th><th>Licence</th><th class="text-end">Records here</th></tr></thead><tbody>${
-          top.map(x => `<tr><td><a href="/dataset/${x.id}">${esc(x.title)}</a></td><td>${esc(creators(x))}</td><td>${licence(x.intellectualrights)}</td><td class="text-end">${fmt(x.records || 0)}</td></tr>`).join("")
+        dsEl.innerHTML = `<table class="table table-sm dataset-table"><thead><tr><th>Dataset</th><th>Data creators</th><th class="text-end">Records in this area</th></tr></thead><tbody>${
+          top.map(x => `<tr><td><a href="/dataset/${x.id}">${esc(x.title)}</a></td><td>${creators(x)}</td><td class="text-end">${fmt(x.records || 0)}</td></tr>`).join("")
         }</tbody></table>`;
       }).catch(() => {
         if (my !== token) return;
