@@ -84,6 +84,8 @@ menu:
     subitems:
     - title: "Core activities"
       url: "/whatwedo/core-activities"
+    - title: "OBIS and the BBNJ"
+      url: "whatwedo/obis-and-bbnj"
 #    - title: "Use cases"
 #      url: "/usecases"
     - title: "Projects"
