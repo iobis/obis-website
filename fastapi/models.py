@@ -22,6 +22,20 @@ SCENARIOS = {
 
 PERIODS = {"dec50": "2050", "dec100": "2100"}
 
+MODELS_DOCUMENTATION_URL = "https://iobis.github.io/mpaeu_docs/"
+
+# models will have several versions, served by an API; for now everything is version 1
+MODEL_VERSIONS = {
+    "sdm": {"version": "v1", "url": MODELS_DOCUMENTATION_URL},
+    "thermal": {"version": "v1", "url": MODELS_DOCUMENTATION_URL},
+}
+
+# the layer used for the environmental data depends on the mode of life of the species
+HABITAT_DEPTHS = {
+    "depthsurf": "Surface layers (pelagic)",
+    "depthmean": "Mean-depth layers (benthic or demersal)",
+}
+
 # asset name -> (label, model name in the thresholds file)
 METHODS = {
     "ensemble": ("Ensemble", "ensemble"),
@@ -60,17 +74,23 @@ def get_layers(assets):
         if not current:
             continue
         forecasts = {}
+        uncertainty_forecasts = {}
         for scenario in SCENARIOS:
             for period in PERIODS:
                 url = href(f"method={method}_scen={scenario}_{period}_what=prediction")
                 if url:
                     forecasts[f"{scenario}_{period}"] = url
+                uncertainty_url = href(f"method={method}_scen={scenario}_{period}_what=uncertainty")
+                if uncertainty_url:
+                    uncertainty_forecasts[f"{scenario}_{period}"] = uncertainty_url
         methods.append({
             "id": method,
             "label": label,
             "thresholdModel": threshold_model,
             "current": current,
             "forecasts": forecasts,
+            "uncertainty": href(f"method={method}_scen=current_what=uncertainty"),
+            "uncertaintyForecasts": uncertainty_forecasts,
         })
 
     return {
@@ -83,6 +103,7 @@ def get_layers(assets):
         "cvmetrics": href("method=ensemble_what=cvmetrics"),
         "respcurves": href("method=ensemble_what=respcurves"),
         "varimportance": href("method=ensemble_what=varimportance"),
+        "versions": MODEL_VERSIONS,
     }
 
 
@@ -145,10 +166,15 @@ async def get_models_context(taxon_id, fetch=api_get):
             get_optional_json(assets.get("what=experteval"), fetch),
         )
 
+        log = unbox(log)
+        variables = (log.get("model_details") or {}).get("variables") or []
+
         return {
             "layers": layers,
             "downloads": get_downloads(assets),
-            "log": unbox(log),
+            "log": log,
+            "variables": variables if isinstance(variables, list) else [variables],
+            "depth": HABITAT_DEPTHS.get(log.get("hab_depth")),
             "review": get_review(experteval),
             "stac_url": stac_url,
         }

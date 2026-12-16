@@ -5,22 +5,22 @@
 
 <div class="row g-4 mt-2" data-model-info="sdm">
     <div class="col-12 col-lg-6">
-        <h5>Model metrics</h5>
+        <h5>Model metrics <span data-model-help="metrics"></span></h5>
         <div id="model-metrics"></div>
     </div>
     <div class="col-12 col-lg-6">
-        <h5>Partial response curves</h5>
+        <h5>Partial response curves <span data-model-help="respcurves"></span></h5>
         <div id="model-respcurves"></div>
     </div>
 </div>
 
 <div class="row g-4 mt-2" data-model-info="thermal" hidden>
     <div class="col-12 col-lg-6">
-        <h5>Estimated thermal limits</h5>
+        <h5>Estimated thermal limits <span data-model-help="thermlimits"></span></h5>
         <div id="model-thermlimits"></div>
     </div>
     <div class="col-12 col-lg-6">
-        <h5>Thermal range (density)</h5>
+        <h5>Thermal range (density) <span data-model-help="thermdensity"></span></h5>
         <div id="model-thermdensity"></div>
     </div>
 </div>
@@ -28,27 +28,36 @@
 </div>
 </section>
 
-<section class="section-dense section-dark">
+<section class="section-dense section-dark" data-model-info="sdm">
     <div class="container">
-        <h2>Model quality and expert review</h2>
+        <h2>Model details</h2>
         <div class="row g-4">
             <div class="col-12 col-md-6">
                 <h5>Model</h5>
-                <ul>
-                    <li>Ensemble of species distribution models (MPA Europe)</li>
-                    {% if models.log.algorithms %}
-                    <li>Algorithms: {{ ([models.log.algorithms] if models.log.algorithms is string else models.log.algorithms) | join(", ") | e }}</li>
-                    {% endif %}
+                <dl class="model-details">
                     {% if models.log.model_fit_points %}
-                    <li>Records used to fit the model: {{ "{:,}".format(models.log.model_fit_points) }}</li>
+                    <div><dt>Records used to fit</dt><dd>{{ "{:,}".format(models.log.model_fit_points) }}</dd></div>
                     {% endif %}
-                    {% if models.log.model_eval_points %}
-                    <li>Independent records used for evaluation: {{ "{:,}".format(models.log.model_eval_points) }}</li>
+                    <div>
+                        <dt>Version</dt>
+                        <dd>{{ models.layers.versions.sdm.version | e }} <a href="{{ models.layers.versions.sdm.url | e }}" target="_blank">documentation <i class="bi bi-box-arrow-up-right small"></i></a></dd>
+                    </div>
+                    {% if models.variables %}
+                    <div>
+                        <dt>Environmental variables</dt>
+                        <dd>
+                            <ul class="list-unstyled mb-0">
+                                {% for variable in models.variables %}
+                                <li data-variable="{{ variable | e }}">{{ variable | e }}</li>
+                                {% endfor %}
+                            </ul>
+                        </dd>
+                    </div>
                     {% endif %}
-                    {% if models.log.model_date %}
-                    <li>Model date: {{ models.log.model_date | e }}</li>
+                    {% if models.depth %}
+                    <div><dt>Depth layers <span data-model-help="depth"></span></dt><dd>{{ models.depth | e }}</dd></div>
                     {% endif %}
-                </ul>
+                </dl>
             </div>
             <div class="col-12 col-md-6">
                 <h5>Expert review</h5>

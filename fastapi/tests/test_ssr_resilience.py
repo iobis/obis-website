@@ -281,7 +281,12 @@ def _taxon_api(stac_assets):
                 raise httpx.HTTPStatusError("forbidden", request=httpx.Request("GET", url), response=httpx.Response(403))
             return {"assets": stac_assets}
         if url.endswith("log.json"):
-            return {"model_fit_points": [[2092]], "algorithms": [["maxent"], ["rf"]]}
+            return {
+                "model_fit_points": [[2092]],
+                "algorithms": [["maxent"], ["rf"]],
+                "hab_depth": [["depthmean"]],
+                "model_details": {"variables": [["thetao_max"], ["bathymetry_mean"]]},
+            }
         return {"status": ["not_evaluated"]}
 
     return fake_api
@@ -298,6 +303,10 @@ async def test_taxon_with_models_has_data_and_models_tabs(client, monkeypatch):
     assert "initTaxonTabs" in resp.text
     assert "2,092" in resp.text  # fit points from the model log
     assert "has not yet been reviewed" in resp.text
+    assert "Model details" in resp.text
+    assert "Mean-depth layers (benthic or demersal)" in resp.text  # depth layers from the model log
+    assert 'data-variable="thetao_max"' in resp.text
+    assert 'href="https://iobis.github.io/mpaeu_docs/"' in resp.text  # documentation of the model version
 
 
 async def test_taxon_without_models_is_unchanged(client, monkeypatch):

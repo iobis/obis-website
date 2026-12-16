@@ -1906,6 +1906,40 @@ const MODEL_RANGE_RGB = [8, 81, 156]; // dark blue from the Blues scale, apart f
 const MODEL_THERMAL_RGB = [100, 141, 179]; // --mof
 const MODEL_OCEAN_RGB = [219, 219, 220]; // map background, so the mask reads as "not modelled"
 const MODEL_FIT_REGION_BAND = 3;
+const MODEL_UNCERTAINTY_MAX = 20; // the uncertainty is the standard deviation of the suitability (0 to 100), which is rarely above this
+const MODEL_CLASS_COLORS = [[158, 202, 225], [66, 146, 198], [33, 113, 181], [8, 48, 107]]; // Blues
+const MODEL_HELP = {
+    method: { title: "Model", text: "The method used to make the prediction. Maxent, random forest and XGBoost are different algorithms. The ensemble combines them (it takes the median)." },
+    display: { title: "Display", text: "Range shows the areas above the threshold. Classes divides that range in four equal classes of suitability. Continuous shows the suitability itself, from 0 (low) to 100 (high)." },
+    uncertainty: { title: "Uncertainty", text: "The model is run many times on random samples of the records (bootstrap). The uncertainty shows how much the predicted suitability varies between those runs: the darker the colour, the less reliable the prediction in that area. It does not use the threshold." },
+    threshold: { title: "Threshold", text: "The minimum suitability for an area to be part of the range. P10 leaves out the 10% of the records with the lowest suitability, which removes marginal areas. MTP (minimum training presence) uses the lowest suitability found at any record, which gives a wider range. MSS (maximum sensitivity plus specificity) balances correctly predicted presences and absences." },
+    mask: { title: "Mask", text: "A mask hides the areas outside a chosen region, where the model is not meant to be used. The fit region is the area used to fit the model. Other options limit the map to the places where the species was recorded, or to its depth range." },
+    scenario: { title: "Climate scenario", text: "Scenarios (SSPs, Shared Socioeconomic Pathways) describe how greenhouse gas emissions could change. The number after the dash is the extra energy trapped in the atmosphere by 2100, in watts per square metre: the higher it is, the stronger the warming." },
+    period: { title: "Year", text: "The decade of the forecast: 2050 is the period 2040 to 2050, and 2100 is the period 2090 to 2100." },
+    obisRecords: { title: "OBIS records", text: "All the records of this taxon in OBIS. Use the filters to leave out some types of records." },
+    trainingRecords: { title: "Training records", text: "The records used to fit the model, after quality control and filtering." },
+    metrics: { title: "Model metrics", text: "Metrics describe how well the model predicts records that were not used to fit it. They are averages of a cross-validation, in which parts of the data are left out and predicted in turn." },
+    respcurves: { title: "Partial response curves", text: "A partial response curve shows how the suitability changes along one environmental variable, while the others are kept fixed. Use it to check whether the model responds as expected for the species. Use the menu to change the variable." },
+    thermlimits: { title: "Thermal limits", text: "The lowest and highest sea temperature at which the species was recorded. They are the 5th and 95th percentiles of the temperature at its records, so a few extreme records are ignored." },
+    thermdensity: { title: "Thermal range", text: "The curve shows how the temperature at the records is distributed. Dashed lines mark the limits, and solid lines mark the median temperature now and in 2100 under each scenario." },
+    depth: { title: "Depth layers", text: "The environmental layers depend on the mode of life of the species. Benthic and demersal species use layers of the mean depth, and pelagic species use layers of the sea surface." }
+};
+
+function modelHelp(key) {
+    const help = MODEL_HELP[key];
+    const escape = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    return `<button type="button" class="model-help" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="top" data-bs-title="${escape(help.title)}" data-bs-content="${escape(help.text)}" aria-label="What is this? ${escape(help.title)}">?</button>`;
+}
+
+function initModelHelp(root) {
+    root.querySelectorAll("[data-model-help]").forEach((placeholder) => {
+        placeholder.outerHTML = modelHelp(placeholder.dataset.modelHelp);
+    });
+    root.querySelectorAll(".model-help").forEach((button) => {
+        bootstrap.Popover.getOrCreateInstance(button, { container: "body", customClass: "model-popover" });
+    });
+}
+
 const MODEL_LEARN_URL = "https://iobis.github.io/mpaeu_docs/understanding.html";
 
 const MODEL_INTROS = {
@@ -1995,6 +2029,20 @@ function modelTileUrl(cogUrl, params) {
 }
 
 // titiler renders values outside the colormap intervals as transparent
+function modelClasses(threshold) {
+    const width = (100 - threshold) / MODEL_CLASS_COLORS.length;
+    return MODEL_CLASS_COLORS.map((rgb, index) => {
+        const lower = Math.round(threshold + index * width);
+        const upper = index === MODEL_CLASS_COLORS.length - 1 ? 101 : Math.round(threshold + (index + 1) * width);
+        return { lower: lower, upper: upper, rgb: rgb };
+    }).filter((modelClass) => modelClass.upper > modelClass.lower);
+}
+
+function modelClassTileUrl(cogUrl, threshold) {
+    const colormap = modelClasses(threshold).map((modelClass) => [[modelClass.lower, modelClass.upper], [...modelClass.rgb, 255]]);
+    return modelTileUrl(cogUrl, { bidx: 1, colormap: JSON.stringify(colormap), resampling: "nearest" });
+}
+
 function modelRangeTileUrl(cogUrl, threshold) {
     const colormap = [[[threshold, 101], [...MODEL_RANGE_RGB, 255]]];
     return modelTileUrl(cogUrl, { bidx: 1, colormap: JSON.stringify(colormap), resampling: "nearest" });
@@ -2011,6 +2059,10 @@ function modelVariableName(variable) {
 function initTaxonTabs(taxonId, layers) {
     const dataTab = document.getElementById("data-tab");
     const modelsTab = document.getElementById("models-tab");
+    document.querySelectorAll("[data-variable]").forEach((element) => {
+        element.textContent = modelVariableName(element.dataset.variable);
+    });
+    initModelHelp(document.getElementById("models-pane"));
     let initialized = false;
 
     modelsTab.addEventListener("shown.bs.tab", () => {
@@ -2047,7 +2099,8 @@ async function renderModelViewer(element, filter, layers) {
         mask: MODEL_FIT_REGION_BAND,
         advanced: false,
         compare: false,
-        continuous: false,
+        display: "range",
+        uncertainty: false,
         scenario: "ssp245",
         period: "dec50",
         opacity: 0.8,
@@ -2080,9 +2133,15 @@ async function renderModelViewer(element, filter, layers) {
                 </div>
             </div>
         </div>
-        <div class="model-segmented model-types mb-3"${hasSdm && hasThermal ? "" : " hidden"}>
-            <button type="button" class="model-type" data-model="sdm">Species distribution model</button>
-            <button type="button" class="model-type" data-model="thermal">Thermal range</button>
+        <div class="d-flex flex-wrap align-items-center row-gap-2 mb-3">
+            <div class="model-segmented model-types"${hasSdm && hasThermal ? "" : " hidden"}>
+                <button type="button" class="model-type" data-model="sdm">Species distribution model</button>
+                <button type="button" class="model-type" data-model="thermal">Thermal range</button>
+            </div>
+            <div class="model-version ms-auto" hidden>
+                <span>Version</span>
+                <a href="#" target="_blank" class="badge badge-mapper" title="Documentation of this version on GitHub"><span class="model-version-name"></span> <i class="bi bi-github"></i></a>
+            </div>
         </div>
         <p class="model-intro">
             <span class="model-intro-text"></span>
@@ -2113,36 +2172,43 @@ async function renderModelViewer(element, filter, layers) {
                     </div>
                     <div class="model-section">
                         <div class="model-field" data-field="method">
-                            <label class="model-label" for="${element}_method">Model</label>
+                            <label class="model-label" for="${element}_method"><span>Model ${modelHelp("method")}</span></label>
                             <select id="${element}_method" class="form-select form-select-sm">
                                 ${layers.methods.map((method) => `<option value="${method.id}">${method.label}</option>`).join("")}
                             </select>
                         </div>
+                        <div class="model-field" data-field="uncertainty">
+                            <div class="model-switch-row">
+                                <span>Show uncertainty ${modelHelp("uncertainty")}</span>
+                                ${switchButton('data-uncertainty="toggle" aria-label="Show uncertainty"')}
+                            </div>
+                        </div>
                         <div class="model-field" data-field="display">
-                            <span class="model-label">Display</span>
+                            <span class="model-label"><span>Display ${modelHelp("display")}</span></span>
                             <div class="model-segmented">
                                 <button type="button" data-display="range">Range</button>
+                                <button type="button" data-display="classes">Classes</button>
                                 <button type="button" data-display="continuous">Continuous</button>
                             </div>
                         </div>
                         <div class="model-field" data-field="threshold">
-                            <span class="model-label">Threshold</span>
+                            <span class="model-label"><span>Threshold ${modelHelp("threshold")}</span></span>
                             <div class="model-segmented">
                                 ${Object.entries(MODEL_THRESHOLDS).map(([key, threshold]) => `
                                 <button type="button" data-threshold="${key}" title="${threshold.description}"${threshold.advanced ? " hidden" : ""}>${threshold.label}</button>`).join("")}
                             </div>
                         </div>
                         <div class="model-field" data-field="mask" hidden>
-                            <label class="model-label" for="${element}_mask">Mask</label>
+                            <label class="model-label" for="${element}_mask"><span>Mask ${modelHelp("mask")}</span></label>
                             <select id="${element}_mask" class="form-select form-select-sm">
                                 ${MODEL_MASKS.map((mask, band) => `<option value="${band}">${mask.label}</option>`).join("")}
                             </select>
                             <p class="model-hint"></p>
                         </div>
                         <div class="model-field" data-field="forecast">
-                            <label class="model-label" for="${element}_scenario">Climate scenario</label>
+                            <label class="model-label" for="${element}_scenario"><span>Climate scenario ${modelHelp("scenario")}</span></label>
                             <select id="${element}_scenario" class="form-select form-select-sm mb-3">${options(MODEL_SCENARIOS)}</select>
-                            <label class="model-label" for="${element}_period">Year</label>
+                            <label class="model-label" for="${element}_period"><span>Year ${modelHelp("period")}</span></label>
                             <select id="${element}_period" class="form-select form-select-sm">${options(MODEL_PERIODS)}</select>
                             <div class="model-switch-row mt-2">
                                 <span>Compare with current</span>
@@ -2158,7 +2224,7 @@ async function renderModelViewer(element, filter, layers) {
                         <span class="model-label">Records</span>
                         <div class="model-switch-row">
                             <span class="model-dot" style="background: var(--taxon);"></span>
-                            <span>OBIS records</span>
+                            <span>OBIS records ${modelHelp("obisRecords")}</span>
                             ${switchButton('data-record="obis" aria-label="OBIS records"')}
                         </div>
                         <div class="model-filters" hidden>
@@ -2169,7 +2235,7 @@ async function renderModelViewer(element, filter, layers) {
                         </div>
                         <div class="model-switch-row" data-field="training">
                             <span class="model-dot" style="background: var(--black);"></span>
-                            <span>Training records</span>
+                            <span>Training records ${modelHelp("trainingRecords")}</span>
                             <span class="model-count"></span>
                             ${switchButton('data-record="training" aria-label="Training records"')}
                         </div>
@@ -2178,6 +2244,8 @@ async function renderModelViewer(element, filter, layers) {
             </div>
         </div>
     `;
+
+    initModelHelp(container);
 
     const panel = container.querySelector(".model-panel");
     const field = (name) => panel.querySelector(`[data-field="${name}"]`);
@@ -2213,6 +2281,14 @@ async function renderModelViewer(element, filter, layers) {
         return Math.round(row[MODEL_THRESHOLDS[state.threshold].field] * 100);
     };
 
+    function canShowUncertainty() {
+        if (state.model !== "sdm") return false;
+        const method = currentMethod();
+        return Boolean(method.uncertainty) && (state.view !== "forecast" || Boolean(method.uncertaintyForecasts[`${state.scenario}_${state.period}`]));
+    }
+
+    const showUncertainty = () => state.uncertainty && canShowUncertainty();
+
     function tileUrl(view) {
         if (state.model === "thermal") {
             const band = view === "range"
@@ -2221,9 +2297,17 @@ async function renderModelViewer(element, filter, layers) {
             return modelTileUrl(layers.thermal, { bidx: band, colormap: JSON.stringify({ 1: [...MODEL_THERMAL_RGB, 255] }), resampling: "nearest" });
         }
         const method = currentMethod();
-        const cogUrl = view === "range" ? method.current : method.forecasts[`${state.scenario}_${state.period}`];
-        return state.continuous
-            ? modelTileUrl(cogUrl, { bidx: 1, rescale: "0,100", colormap_name: "blues" })
+        const forecastKey = `${state.scenario}_${state.period}`;
+        if (showUncertainty()) {
+            const uncertaintyUrl = view === "range" ? method.uncertainty : method.uncertaintyForecasts[forecastKey];
+            return modelTileUrl(uncertaintyUrl, { bidx: 1, rescale: `0,${MODEL_UNCERTAINTY_MAX}`, colormap_name: "oranges", resampling: "nearest" });
+        }
+        const cogUrl = view === "range" ? method.current : method.forecasts[forecastKey];
+        if (state.display === "continuous") {
+            return modelTileUrl(cogUrl, { bidx: 1, rescale: "0,100", colormap_name: "blues" });
+        }
+        return state.display === "classes"
+            ? modelClassTileUrl(cogUrl, thresholdValue())
             : modelRangeTileUrl(cogUrl, thresholdValue());
     }
 
@@ -2441,10 +2525,14 @@ async function renderModelViewer(element, filter, layers) {
             ? `in ${MODEL_PERIODS[state.period]} under ${MODEL_SCENARIOS[state.scenario]}`
             : "under current conditions";
         let description;
-        if (!isSdm) {
+        if (showUncertainty()) {
+            description = `Uncertainty of the suitability predicted by the ${currentMethod().label.toLowerCase()} model ${when}: how much the prediction varies between repeated runs of the model. Darker areas are less reliable.`;
+        } else if (!isSdm) {
             description = `Areas where the sea temperature is within the thermal range of the species ${when}, estimated from the temperature at its occurrence records.`;
-        } else if (state.continuous) {
+        } else if (state.display === "continuous") {
             description = `Relative habitat suitability (0 to 100) predicted by the ${currentMethod().label.toLowerCase()} model ${when}.`;
+        } else if (state.display === "classes") {
+            description = `Areas predicted as suitable for the species ${when}, in four equal classes of suitability from the threshold to the maximum.`;
         } else {
             description = `Areas predicted as suitable for the species ${when}: suitability of at least ${thresholdValue()} out of 100 (${MODEL_THRESHOLDS[state.threshold].description}).`;
         }
@@ -2452,15 +2540,31 @@ async function renderModelViewer(element, filter, layers) {
         if (comparing()) description += " Drag the divider to compare with current conditions.";
 
         container.querySelector(".model-intro-text").textContent = MODEL_INTROS[state.model];
+        const version = (layers.versions || {})[state.model];
+        const versionElement = container.querySelector(".model-version");
+        versionElement.hidden = !version;
+        if (version) {
+            versionElement.querySelector(".model-version-name").textContent = version.version;
+            versionElement.querySelector("a").href = version.url;
+        }
         document.querySelectorAll("[data-model-info]").forEach((element) => {
             element.hidden = element.dataset.modelInfo !== state.model;
         });
-        panel.querySelector(".model-title").textContent = isForecast ? "Forecast" : "Range";
+        panel.querySelector(".model-title").textContent = showUncertainty() ? "Uncertainty" : isForecast ? "Forecast" : "Range";
         panel.querySelector(".model-description").textContent = description;
         container.querySelector(".model-compare-label-right").textContent = `${MODEL_PERIODS[state.period]} · ${MODEL_SCENARIOS[state.scenario].split(" (")[0]}`;
-        panel.querySelector(".model-legend").innerHTML = isSdm && state.continuous
+        panel.querySelector(".model-legend").innerHTML = showUncertainty()
+            ? `<div class="model-legend-ramp model-legend-ramp-uncertainty"></div>
+               <div class="d-flex justify-content-between small text-secondary"><span>Low</span><span>High</span></div>
+               <div class="small text-secondary mt-1">Uncertainty</div>`
+            : isSdm && state.display === "continuous"
             ? `<div class="model-legend-ramp"></div>
                <div class="d-flex justify-content-between small text-secondary"><span>0 (low)</span><span>100 (high)</span></div>`
+            : isSdm && state.display === "classes"
+            ? `<div class="model-legend-classes">${modelClasses(thresholdValue()).map((modelClass, index, all) => `
+                   <div><span style="background-color: rgb(${modelClass.rgb.join(",")});"></span>${index === 0 ? "Low" : index === all.length - 1 ? "High" : ""}</div>`).join("")}
+               </div>
+               <div class="small text-secondary mt-1">Suitability</div>`
             : `<span class="model-legend-swatch" style="background-color: rgb(${(isSdm ? MODEL_RANGE_RGB : MODEL_THERMAL_RGB).join(",")});"></span>${comparing() ? "Range" : isForecast ? "Forecast range" : "Current range"}`;
 
         const stats = isSdm ? null : thermalStats();
@@ -2473,8 +2577,9 @@ async function renderModelViewer(element, filter, layers) {
         }
 
         field("method").hidden = !isSdm || layers.methods.length < 2;
-        field("display").hidden = !isSdm;
-        field("threshold").hidden = !isSdm || state.continuous;
+        field("uncertainty").hidden = !canShowUncertainty();
+        field("display").hidden = !isSdm || showUncertainty();
+        field("threshold").hidden = !isSdm || showUncertainty() || state.display === "continuous";
         field("forecast").hidden = !isForecast;
         panel.querySelector('[data-field="mask"] .model-hint').textContent = MODEL_MASKS[state.mask].description;
         maskSelect.value = state.mask;
@@ -2498,7 +2603,7 @@ async function renderModelViewer(element, filter, layers) {
             button.classList.toggle("is-on", on);
             button.setAttribute("aria-checked", on ? "true" : "false");
         };
-        setActive("[data-display]", (button) => (button.dataset.display === "continuous") === state.continuous);
+        setActive("[data-display]", (button) => button.dataset.display === state.display);
         setActive("[data-threshold]", (button) => button.dataset.threshold === state.threshold);
         panel.querySelectorAll("[data-record]").forEach((button) => {
             setSwitch(button, state[`${button.dataset.record}Records`]);
@@ -2506,6 +2611,7 @@ async function renderModelViewer(element, filter, layers) {
         panel.querySelectorAll("[data-filter]").forEach((button) => setSwitch(button, mapFilterState[button.dataset.filter]));
         setSwitch(container.querySelector("[data-advanced]"), state.advanced);
         setSwitch(panel.querySelector("[data-compare]"), state.compare);
+        setSwitch(panel.querySelector("[data-uncertainty]"), showUncertainty());
 
         container.querySelectorAll(".model-type").forEach((button) => {
             button.classList.toggle("is-active", button.dataset.model === state.model);
@@ -2566,9 +2672,13 @@ async function renderModelViewer(element, filter, layers) {
         state.compare = !state.compare;
         update();
     });
+    panel.querySelector("[data-uncertainty]").addEventListener("click", () => {
+        state.uncertainty = !state.uncertainty;
+        update();
+    });
     panel.querySelectorAll("[data-display]").forEach((button) => {
         button.addEventListener("click", () => {
-            state.continuous = button.dataset.display === "continuous";
+            state.display = button.dataset.display;
             update();
         });
     });
@@ -2774,6 +2884,114 @@ async function renderThermalInfo(limitsElement, densityElement, url) {
         legend: { orientation: "h", x: 0, y: -0.25, font: { size: 11 } },
         hovermode: "closest"
     }, { responsive: true, displayModeBar: false });
+}
+
+// temporary local copy; the final file is served from s3://obis-maps/sdm/index/model-taxa.parquet
+const MODEL_TAXA_URL = "/assets/data/model-taxa.parquet";
+
+async function renderModelSearch(element, url = MODEL_TAXA_URL) {
+    const container = document.getElementById(element);
+    container.classList.add("model-search");
+    container.innerHTML = `
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" class="form-control" placeholder="Search species with models, by scientific or common name" aria-label="Search species with models" autocomplete="off" disabled>
+        </div>
+        <ul class="model-search-results list-group" hidden></ul>
+        <p class="model-search-status text-secondary small mt-2 mb-0">Loading species...</p>`;
+    const input = container.querySelector("input");
+    const list = container.querySelector("ul");
+    const status = container.querySelector(".model-search-status");
+
+    let taxa;
+    try {
+        taxa = (await fetchParquet(url)).map((taxon) => Object.assign(taxon, {
+            searchText: `${taxon.scientificName}; ${taxon.commonNames}`.toLowerCase()
+        }));
+    } catch (error) {
+        status.textContent = "The list of species with models could not be loaded.";
+        console.error(error);
+        return;
+    }
+    input.disabled = false;
+    status.textContent = `${taxa.length.toLocaleString("en-US")} species have models.`;
+
+    let matches = [];
+    let active = -1;
+
+    function search(query) {
+        const phrase = query.trim().toLowerCase();
+        if (phrase.length < 2) return [];
+        const terms = phrase.split(/\s+/);
+        const found = [];
+        for (const taxon of taxa) {
+            if (!terms.every((term) => taxon.searchText.includes(term))) continue;
+            const names = taxon.searchText.split("; ");
+            const rank = names.includes(phrase) ? 0
+                : names.some((name) => name.startsWith(phrase)) ? 1
+                : terms.every((term) => taxon.searchText.startsWith(term) || taxon.searchText.includes(` ${term}`)) ? 2
+                : 3;
+            found.push({ taxon: taxon, rank: rank });
+        }
+        return found.sort((a, b) => a.rank - b.rank).slice(0, 8).map((match) => match.taxon);
+    }
+
+    function select(taxon) {
+        window.location.href = `/models/taxon/${taxon.taxonID}`;
+    }
+
+    function highlight() {
+        Array.from(list.children).forEach((item, index) => item.classList.toggle("active", index === active));
+    }
+
+    function draw() {
+        matches = search(input.value);
+        active = matches.length ? 0 : -1;
+        list.replaceChildren(...matches.map((taxon) => {
+            const item = document.createElement("li");
+            item.className = "list-group-item list-group-item-action";
+            item.setAttribute("role", "option");
+            const name = document.createElement("em");
+            name.textContent = taxon.scientificName;
+            item.append(name);
+            if (taxon.commonNames) {
+                const common = document.createElement("span");
+                common.className = "text-secondary ms-2";
+                common.textContent = taxon.commonNames.split("; ").slice(0, 3).join(", ");
+                item.append(common);
+            }
+            item.addEventListener("mousedown", (event) => {
+                event.preventDefault();
+                select(taxon);
+            });
+            return item;
+        }));
+        if (input.value.trim().length >= 2 && matches.length === 0) {
+            const empty = document.createElement("li");
+            empty.className = "list-group-item text-secondary";
+            empty.textContent = "No species with models found.";
+            list.append(empty);
+        }
+        list.hidden = list.children.length === 0;
+        highlight();
+    }
+
+    input.addEventListener("input", draw);
+    input.addEventListener("focus", draw);
+    input.addEventListener("blur", () => { list.hidden = true; });
+    input.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            if (matches.length === 0) return;
+            active = (active + (event.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
+            highlight();
+        } else if (event.key === "Enter" && matches[active]) {
+            event.preventDefault();
+            select(matches[active]);
+        } else if (event.key === "Escape") {
+            list.hidden = true;
+        }
+    });
 }
 
 async function renderResponseCurves(element, curvesUrl, importanceUrl) {
