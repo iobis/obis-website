@@ -98,6 +98,8 @@ def get_layers(assets):
         "thermal": href("what=thermenvelope"),
         "thermmetrics": href("what=thermmetrics"),
         "mask": href("what=mask"),
+        "shape": href("what=shape"),
+        "mess": href("what=mess"),
         "fitocc": href("what=fitocc"),
         "thresholds": href("what=thresholds"),
         "cvmetrics": href("method=ensemble_what=cvmetrics"),

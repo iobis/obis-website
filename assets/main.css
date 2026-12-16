@@ -1181,6 +1181,11 @@ a.meeting-badge {
     background: linear-gradient(to right, #fff5eb, #fee6ce, #fdd0a2, #fdae6b, #fd8d3c, #f16913, #d94801, #a63603, #7f2704);
 }
 
+/* viridis, as rendered by titiler */
+.model-legend-ramp-shape {
+    background: linear-gradient(to right, #440154, #482878, #3e4989, #31688e, #26828e, #1f9e89, #35b779, #6ece58, #b5de2b, #fde725);
+}
+
 .model-curve-note {
     display: flex;
     align-items: center;
@@ -1586,4 +1591,9 @@ a.meeting-badge {
         flex-direction: column;
         gap: 0.1rem;
     }
+}
+
+.model-citation {
+    padding-left: 1rem;
+    border-left: 3px solid var(--mof);
 }

@@ -1907,11 +1907,13 @@ const MODEL_THERMAL_RGB = [100, 141, 179]; // --mof
 const MODEL_OCEAN_RGB = [219, 219, 220]; // map background, so the mask reads as "not modelled"
 const MODEL_FIT_REGION_BAND = 3;
 const MODEL_UNCERTAINTY_MAX = 20; // the uncertainty is the standard deviation of the suitability (0 to 100), which is rarely above this
+const MODEL_MESS_COLORS = [[217, 95, 2], [117, 112, 179], [231, 41, 138], [102, 166, 30], [230, 171, 2], [166, 118, 29], [102, 102, 102]]; // 1 to 7 variables; 0 (no extrapolation) is transparent
 const MODEL_CLASS_COLORS = [[158, 202, 225], [66, 146, 198], [33, 113, 181], [8, 48, 107]]; // Blues
 const MODEL_HELP = {
     method: { title: "Model", text: "The method used to make the prediction. Maxent, random forest and XGBoost are different algorithms. The ensemble combines them (it takes the median)." },
     display: { title: "Display", text: "Range shows the areas above the threshold. Classes divides that range in four equal classes of suitability. Continuous shows the suitability itself, from 0 (low) to 100 (high)." },
     uncertainty: { title: "Uncertainty", text: "The model is run many times on random samples of the records (bootstrap). The uncertainty shows how much the predicted suitability varies between those runs: the darker the colour, the less reliable the prediction in that area. It does not use the threshold." },
+    extrapolation: { title: "Extrapolation", text: "Shows where the model predicts under environmental conditions that are unlike those of the records used to fit it, so the prediction is less reliable. SHAPE is a statistic of how much the model extrapolates: the higher the value, the stronger the extrapolation. MESS shows how many variables are outside the range of the records: 0 (not coloured) means no extrapolation." },
     threshold: { title: "Threshold", text: "The minimum suitability for an area to be part of the range. P10 leaves out the 10% of the records with the lowest suitability, which removes marginal areas. MTP (minimum training presence) uses the lowest suitability found at any record, which gives a wider range. MSS (maximum sensitivity plus specificity) balances correctly predicted presences and absences." },
     mask: { title: "Mask", text: "A mask hides the areas outside a chosen region, where the model is not meant to be used. The fit region is the area used to fit the model. Other options limit the map to the places where the species was recorded, or to its depth range." },
     scenario: { title: "Climate scenario", text: "Scenarios (SSPs, Shared Socioeconomic Pathways) describe how greenhouse gas emissions could change. The number after the dash is the extra energy trapped in the atmosphere by 2100, in watts per square metre: the higher it is, the stronger the warming." },
@@ -2023,6 +2025,18 @@ async function fetchParquet(url) {
     return await parquetReadObjects({ file: await response.arrayBuffer() });
 }
 
+// one scale for all bands (scenarios), so that the maps can be compared; the 98th percentile leaves out extreme cells
+async function fetchModelShapeMax(shapeUrl) {
+    try {
+        const response = await fetch(`${TITILER_URL}/cog/statistics?${new URLSearchParams({ url: shapeUrl })}`);
+        if (!response.ok) return null;
+        const bands = Object.values(await response.json());
+        return Math.max(...bands.map((band) => band.percentile_98)) || null;
+    } catch (error) {
+        return null;
+    }
+}
+
 function modelTileUrl(cogUrl, params) {
     const query = new URLSearchParams(Object.assign({ url: cogUrl }, params));
     return `${TITILER_URL}/cog/tiles/WebMercatorQuad/{z}/{x}/{y}?${query.toString()}`;
@@ -2101,6 +2115,7 @@ async function renderModelViewer(element, filter, layers) {
         compare: false,
         display: "range",
         uncertainty: false,
+        extrapolation: "none",
         scenario: "ssp245",
         period: "dec50",
         opacity: 0.8,
@@ -2183,6 +2198,14 @@ async function renderModelViewer(element, filter, layers) {
                                 ${switchButton('data-uncertainty="toggle" aria-label="Show uncertainty"')}
                             </div>
                         </div>
+                        <div class="model-field" data-field="extrapolation" hidden>
+                            <span class="model-label"><span>Extrapolation ${modelHelp("extrapolation")}</span></span>
+                            <div class="model-segmented">
+                                <button type="button" data-extrapolation="none">Off</button>
+                                <button type="button" data-extrapolation="shape">SHAPE</button>
+                                <button type="button" data-extrapolation="mess">MESS</button>
+                            </div>
+                        </div>
                         <div class="model-field" data-field="display">
                             <span class="model-label"><span>Display ${modelHelp("display")}</span></span>
                             <div class="model-segmented">
@@ -2262,11 +2285,13 @@ async function renderModelViewer(element, filter, layers) {
     let thresholds = [];
     let records = [];
     let thermalMetrics = null;
+    let shapeMax = null;
     try {
-        [thresholds, records, thermalMetrics] = await Promise.all([
+        [thresholds, records, thermalMetrics, shapeMax] = await Promise.all([
             hasSdm ? fetchParquet(layers.thresholds) : [],
             layers.fitocc ? fetchParquet(layers.fitocc) : [],
-            layers.thermmetrics ? fetch(layers.thermmetrics).then((response) => response.ok ? response.json() : null).catch(() => null) : null
+            layers.thermmetrics ? fetch(layers.thermmetrics).then((response) => response.ok ? response.json() : null).catch(() => null) : null,
+            hasSdm && layers.shape && layers.mess ? fetchModelShapeMax(layers.shape) : null
         ]);
     } catch (error) {
         container.innerHTML = "<p>Error loading the model.</p>";
@@ -2287,17 +2312,25 @@ async function renderModelViewer(element, filter, layers) {
         return Boolean(method.uncertainty) && (state.view !== "forecast" || Boolean(method.uncertaintyForecasts[`${state.scenario}_${state.period}`]));
     }
 
-    const showUncertainty = () => state.uncertainty && canShowUncertainty();
+    const canShowExtrapolation = () => state.model === "sdm" && state.advanced && Boolean(shapeMax);
+    const showExtrapolation = () => canShowExtrapolation() && state.extrapolation !== "none";
+    const showUncertainty = () => state.uncertainty && canShowUncertainty() && !showExtrapolation();
+    const forecastBand = () => 2 + Object.keys(MODEL_SCENARIOS).indexOf(state.scenario) * 2 + Object.keys(MODEL_PERIODS).indexOf(state.period);
 
     function tileUrl(view) {
         if (state.model === "thermal") {
-            const band = view === "range"
-                ? 1
-                : 2 + Object.keys(MODEL_SCENARIOS).indexOf(state.scenario) * 2 + Object.keys(MODEL_PERIODS).indexOf(state.period);
-            return modelTileUrl(layers.thermal, { bidx: band, colormap: JSON.stringify({ 1: [...MODEL_THERMAL_RGB, 255] }), resampling: "nearest" });
+            return modelTileUrl(layers.thermal, { bidx: view === "range" ? 1 : forecastBand(), colormap: JSON.stringify({ 1: [...MODEL_THERMAL_RGB, 255] }), resampling: "nearest" });
         }
         const method = currentMethod();
         const forecastKey = `${state.scenario}_${state.period}`;
+        if (showExtrapolation()) {
+            const bidx = view === "range" ? 1 : forecastBand();
+            if (state.extrapolation === "shape") {
+                return modelTileUrl(layers.shape, { bidx: bidx, rescale: `0,${shapeMax}`, colormap_name: "viridis", resampling: "nearest" });
+            }
+            const colormap = Object.fromEntries(MODEL_MESS_COLORS.map((rgb, index) => [index + 1, [...rgb, 255]]));
+            return modelTileUrl(layers.mess, { bidx: bidx, colormap: JSON.stringify(colormap), resampling: "nearest" });
+        }
         if (showUncertainty()) {
             const uncertaintyUrl = view === "range" ? method.uncertainty : method.uncertaintyForecasts[forecastKey];
             return modelTileUrl(uncertaintyUrl, { bidx: 1, rescale: `0,${MODEL_UNCERTAINTY_MAX}`, colormap_name: "oranges", resampling: "nearest" });
@@ -2358,7 +2391,7 @@ async function renderModelViewer(element, filter, layers) {
         if (map.getLayer("obis-records")) {
             map.setLayoutProperty("obis-records", "visibility", state.obisRecords ? "visible" : "none");
         }
-        map.setLayoutProperty("training-records", "visibility", state.trainingRecords && state.model === "sdm" ? "visible" : "none");
+        map.setLayoutProperty("training-records", "visibility", state.trainingRecords ? "visible" : "none");
     }
 
     function buildMap(containerId, role, camera) {
@@ -2525,16 +2558,21 @@ async function renderModelViewer(element, filter, layers) {
             ? `in ${MODEL_PERIODS[state.period]} under ${MODEL_SCENARIOS[state.scenario]}`
             : "under current conditions";
         let description;
-        if (showUncertainty()) {
+        if (showExtrapolation()) {
+            description = state.extrapolation === "shape"
+                ? `SHAPE extrapolation statistic ${when}: how much the model extrapolates beyond the conditions of the records used to fit it. The higher the value, the less reliable the prediction.`
+                : `MESS extrapolation ${when}: the number of environmental variables outside the range of the records used to fit the model. Areas without colour are not extrapolating.`;
+        } else if (showUncertainty()) {
             description = `Uncertainty of the suitability predicted by the ${currentMethod().label.toLowerCase()} model ${when}: how much the prediction varies between repeated runs of the model. Darker areas are less reliable.`;
         } else if (!isSdm) {
             description = `Areas where the sea temperature is within the thermal range of the species ${when}, estimated from the temperature at its occurrence records.`;
         } else if (state.display === "continuous") {
-            description = `Relative habitat suitability (0 to 100) predicted by the ${currentMethod().label.toLowerCase()} model ${when}.`;
+            description = `Relative habitat suitability predicted by the ${currentMethod().label.toLowerCase()} model ${when}.`;
         } else if (state.display === "classes") {
             description = `Areas predicted as suitable for the species ${when}, in four equal classes of suitability from the threshold to the maximum.`;
         } else {
-            description = `Areas predicted as suitable for the species ${when}: suitability of at least ${thresholdValue()} out of 100 (${MODEL_THRESHOLDS[state.threshold].description}).`;
+            description = `Areas predicted as suitable for the species ${when} after applying a threshold (${MODEL_THRESHOLDS[state.threshold].description}).`;
+            //description = `Areas predicted as suitable for the species ${when}: suitability of at least ${thresholdValue()} out of 100 (${MODEL_THRESHOLDS[state.threshold].description}).`;
         }
 
         if (comparing()) description += " Drag the divider to compare with current conditions.";
@@ -2550,19 +2588,28 @@ async function renderModelViewer(element, filter, layers) {
         document.querySelectorAll("[data-model-info]").forEach((element) => {
             element.hidden = element.dataset.modelInfo !== state.model;
         });
-        panel.querySelector(".model-title").textContent = showUncertainty() ? "Uncertainty" : isForecast ? "Forecast" : "Range";
+        panel.querySelector(".model-title").textContent = showExtrapolation() ? `Extrapolation (${state.extrapolation.toUpperCase()})` : showUncertainty() ? "Uncertainty" : isForecast ? "Forecast" : "Range";
         panel.querySelector(".model-description").textContent = description;
         container.querySelector(".model-compare-label-right").textContent = `${MODEL_PERIODS[state.period]} · ${MODEL_SCENARIOS[state.scenario].split(" (")[0]}`;
-        panel.querySelector(".model-legend").innerHTML = showUncertainty()
+        panel.querySelector(".model-legend").innerHTML = showExtrapolation()
+            ? (state.extrapolation === "shape"
+                ? `<div class="model-legend-ramp model-legend-ramp-shape"></div>
+                   <div class="d-flex justify-content-between small text-secondary"><span>Low</span><span>High</span></div>
+                   <div class="small text-secondary mt-1">SHAPE statistic</div>`
+                : `<div class="model-legend-classes">${MODEL_MESS_COLORS.map((rgb, index) => `
+                       <div><span style="background-color: rgb(${rgb.join(",")});"></span>${index + 1}</div>`).join("")}
+                   </div>
+                   <div class="small text-secondary mt-1">Variables outside the range of the records</div>`)
+            : showUncertainty()
             ? `<div class="model-legend-ramp model-legend-ramp-uncertainty"></div>
                <div class="d-flex justify-content-between small text-secondary"><span>Low</span><span>High</span></div>
                <div class="small text-secondary mt-1">Uncertainty</div>`
             : isSdm && state.display === "continuous"
             ? `<div class="model-legend-ramp"></div>
-               <div class="d-flex justify-content-between small text-secondary"><span>0 (low)</span><span>100 (high)</span></div>`
+               <div class="d-flex justify-content-between small text-secondary"><span>low</span><span>high</span></div>`
             : isSdm && state.display === "classes"
             ? `<div class="model-legend-classes">${modelClasses(thresholdValue()).map((modelClass, index, all) => `
-                   <div><span style="background-color: rgb(${modelClass.rgb.join(",")});"></span>${index === 0 ? "Low" : index === all.length - 1 ? "High" : ""}</div>`).join("")}
+                   <div><span style="background-color: rgb(${modelClass.rgb.join(",")});"></span>${index === 0 ? "low" : index === all.length - 1 ? "high" : ""}</div>`).join("")}
                </div>
                <div class="small text-secondary mt-1">Suitability</div>`
             : `<span class="model-legend-swatch" style="background-color: rgb(${(isSdm ? MODEL_RANGE_RGB : MODEL_THERMAL_RGB).join(",")});"></span>${comparing() ? "Range" : isForecast ? "Forecast range" : "Current range"}`;
@@ -2577,9 +2624,10 @@ async function renderModelViewer(element, filter, layers) {
         }
 
         field("method").hidden = !isSdm || layers.methods.length < 2;
-        field("uncertainty").hidden = !canShowUncertainty();
-        field("display").hidden = !isSdm || showUncertainty();
-        field("threshold").hidden = !isSdm || showUncertainty() || state.display === "continuous";
+        field("uncertainty").hidden = !canShowUncertainty() || showExtrapolation();
+        field("extrapolation").hidden = !canShowExtrapolation();
+        field("display").hidden = !isSdm || showUncertainty() || showExtrapolation();
+        field("threshold").hidden = !isSdm || showUncertainty() || showExtrapolation() || state.display === "continuous";
         field("forecast").hidden = !isForecast;
         panel.querySelector('[data-field="mask"] .model-hint').textContent = MODEL_MASKS[state.mask].description;
         maskSelect.value = state.mask;
@@ -2590,7 +2638,7 @@ async function renderModelViewer(element, filter, layers) {
         panel.querySelectorAll("[data-threshold]").forEach((button) => {
             button.hidden = MODEL_THRESHOLDS[button.dataset.threshold].advanced && !state.advanced;
         });
-        field("training").hidden = !isSdm || records.length === 0;
+        field("training").hidden = records.length === 0;
         panel.querySelector(".model-count").textContent = `(${records.length.toLocaleString("en-US")})`;
         panel.querySelector(".model-filters").hidden = !state.obisRecords;
         panel.querySelector(".model-opacity-value").textContent = `${Math.round(state.opacity * 100)}%`;
@@ -2603,6 +2651,7 @@ async function renderModelViewer(element, filter, layers) {
             button.classList.toggle("is-on", on);
             button.setAttribute("aria-checked", on ? "true" : "false");
         };
+        setActive("[data-extrapolation]", (button) => button.dataset.extrapolation === state.extrapolation);
         setActive("[data-display]", (button) => button.dataset.display === state.display);
         setActive("[data-threshold]", (button) => button.dataset.threshold === state.threshold);
         panel.querySelectorAll("[data-record]").forEach((button) => {
@@ -2664,6 +2713,7 @@ async function renderModelViewer(element, filter, layers) {
         if (!state.advanced) {
             if (MODEL_THRESHOLDS[state.threshold].advanced) state.threshold = "p10";
             state.mask = MODEL_FIT_REGION_BAND;
+            state.extrapolation = "none";
         }
         update();
         document.dispatchEvent(new CustomEvent("model-advanced-change", { detail: { advanced: state.advanced } }));
@@ -2675,6 +2725,13 @@ async function renderModelViewer(element, filter, layers) {
     panel.querySelector("[data-uncertainty]").addEventListener("click", () => {
         state.uncertainty = !state.uncertainty;
         update();
+    });
+    panel.querySelectorAll("[data-extrapolation]").forEach((button) => {
+        button.addEventListener("click", () => {
+            state.extrapolation = button.dataset.extrapolation;
+            if (state.extrapolation !== "none") state.uncertainty = false;
+            update();
+        });
     });
     panel.querySelectorAll("[data-display]").forEach((button) => {
         button.addEventListener("click", () => {
