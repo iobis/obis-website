@@ -135,6 +135,33 @@ async def get_blacklist(dataset_id: str):
         return None
 
 
+def has_occurrences(dataset, statistics):
+    """True when the dataset page has occurrences to show."""
+    submitted = (dataset.get("statistics") or {}).get("Occurrence")
+    accepted = (statistics or {}).get("records")
+    return bool(submitted or accepted)
+
+
+async def get_occurrence_summaries(dataset_id: str):
+    """Statistics, quality statistics and variables, fetched in parallel."""
+    return await asyncio.gather(
+        get_statistics({
+            "datasetid": dataset_id
+        }),
+        get_quality_statistics({
+            "datasetid": dataset_id,
+            "dropped": "include",
+            "absence": "include"
+        }),
+        get_dataset_variables({
+            "datasetid": dataset_id,
+            "dropped": "include",
+            "absence": "include",
+            "event": "include"
+        }),
+    )
+
+
 @router.get("/{dataset_id}", response_class=HTMLResponse)
 async def dataset_page(request: Request, dataset_id: str):
 
@@ -160,25 +187,19 @@ async def dataset_page(request: Request, dataset_id: str):
             }
         )
 
-    # statistics, quality statistics, variables (parallel)
+    # Only the API can tell that a dataset is metadata only. Do not derive it from
+    # missing occurrences, that can also be an event dataset or a failed load.
 
-    statistics, quality_statistics, variables, alternate_identifiers = await asyncio.gather(
-        get_statistics({
-            "datasetid": dataset_id
-        }),
-        get_quality_statistics({
-            "datasetid": dataset_id,
-            "dropped": "include",
-            "absence": "include"
-        }),
-        get_dataset_variables({
-            "datasetid": dataset_id,
-            "dropped": "include",
-            "absence": "include",
-            "event": "include"
-        }),
-        get_alternate_identifiers(dataset_id),
-    )
+    metadata_only = dataset.get("metadata_only") is True
+
+    if metadata_only:
+        statistics = quality_statistics = variables = None
+        alternate_identifiers = await get_alternate_identifiers(dataset_id)
+    else:
+        (statistics, quality_statistics, variables), alternate_identifiers = await asyncio.gather(
+            get_occurrence_summaries(dataset_id),
+            get_alternate_identifiers(dataset_id),
+        )
 
     alternate_identifiers = [
         display_identifier(identifier)
@@ -193,6 +214,8 @@ async def dataset_page(request: Request, dataset_id: str):
 
     dataset_block = templates.get_template("dataset.html").render(
         dataset=dataset,
+        metadata_only=metadata_only,
+        has_occurrences=not metadata_only and has_occurrences(dataset, statistics),
         statistics=statistics,
         quality_statistics=quality_statistics,
         jsonld=jsonld,
