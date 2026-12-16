@@ -26,6 +26,7 @@ Search for a species below to see its models, or open the **Models** tab on the 
 </section>
 
 <script src="/assets/script.js"></script>
+<script src="/assets/models.js"></script>
 <script>renderModelSearch("model-search")</script>
 
 <section class="section-light pb-0">

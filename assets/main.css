@@ -865,6 +865,8 @@ a.meeting-badge {
     margin-bottom: -0.75rem;
 }
 
+/* ── Species models (taxon page Models tab and /models) ───────────────────── */
+
 .model-segmented.model-types {
     display: inline-flex;
 }
