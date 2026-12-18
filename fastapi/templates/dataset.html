@@ -31,9 +31,6 @@
             {% if has_occurrences %}
             <a href="https://mapper.obis.org?datasetid={{ dataset.id }}" class="badge badge-mapper" target="blank">Open in mapper</a>
             {% endif %}
-            {% if dataset.gbif_uuid %}
-            <a href="https://www.gbif.org/dataset/{{ dataset.gbif_uuid }}" class="badge badge-mapper" target="blank">Open in GBIF</a>
-            {% endif %}
             {# <a href="/explore?datasetid={{ dataset.id }}" class="badge badge-mapper" target="blank">Explore occurrences</a> #}
         </p>
         {% if dataset.disable_extensions and "http://rs.iobis.org/obis/terms/ExtendedMeasurementOrFact" in dataset.disable_extensions %}
@@ -110,17 +107,27 @@
                         </div>
                         {% endif %}
 
-                        {% if dataset.url %}
+                        {% if has_occurrences or dataset.url or dataset.archive or dataset.gbif_uuid %}
                         <div class="row mb-2">
-                            <div class="col-md-2"><b>URL</b></div>
-                            <div class="col-md-10 text-break"><a href="{{ dataset.url }}" target="_blank">{{ dataset.url }}</a></div>
-                        </div>
-                        {% endif %}
-
-                        {% if dataset.archive %}
-                        <div class="row mb-2">
-                            <div class="col-md-2"><b>Archive</b></div>
-                            <div class="col-md-10 text-break"><a href="{{ dataset.archive }}" target="_blank">{{ dataset.archive }}</a></div>
+                            <div class="col-md-2"><b>Data access</b></div>
+                            <div class="col-md-10 text-break">
+                                {% if has_occurrences %}
+                                <div class="mb-2"><a href="https://mapper.obis.org?datasetid={{ dataset.id }}" class="badge badge-mapper ms-0" target="_blank">Open in mapper</a></div>
+                                {% endif %}
+                                {% if dataset.url or dataset.archive or dataset.gbif_uuid %}
+                                <div style="display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1rem;">
+                                {% if dataset.url %}
+                                <div>Source</div><div><a href="{{ dataset.url }}" target="_blank">{{ dataset.url }}</a></div>
+                                {% endif %}
+                                {% if dataset.archive %}
+                                <div>Archive</div><div><a href="{{ dataset.archive }}" target="_blank">{{ dataset.archive }}</a></div>
+                                {% endif %}
+                                {% if dataset.gbif_uuid %}
+                                <div>GBIF</div><div><a href="https://www.gbif.org/dataset/{{ dataset.gbif_uuid }}" target="_blank">https://www.gbif.org/dataset/{{ dataset.gbif_uuid }}</a></div>
+                                {% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
                         </div>
                         {% endif %}
 

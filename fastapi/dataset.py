@@ -83,13 +83,31 @@ def is_obis_dataset_page(identifier, dataset_id):
     return parts.path.rstrip("/").lower() == f"/dataset/{dataset_id}".lower()
 
 
+def is_gbif_dataset_identifier(identifier, gbif_uuid):
+    """True for the dataset's GBIF UUID, bare or as a gbif.org dataset page URL."""
+    if not isinstance(identifier, str) or not isinstance(gbif_uuid, str) or not gbif_uuid:
+        return False
+    value = identifier.strip()
+    if value.lower() == gbif_uuid.lower():
+        return True
+    parts = urlsplit(value)
+    if parts.scheme not in ("http", "https"):
+        return False
+    host = parts.netloc.lower().removeprefix("www.")
+    if host != "gbif.org":
+        return False
+    return parts.path.rstrip("/").lower() == f"/dataset/{gbif_uuid}".lower()
+
+
 def visible_alternate_identifiers(identifiers, dataset):
     dataset_url = dataset.get("url")
     dataset_id = dataset.get("id")
+    gbif_uuid = dataset.get("gbif_uuid")
     return [
         identifier for identifier in identifiers
         if not same_resource_url(identifier, dataset_url)
         and not is_obis_dataset_page(identifier, dataset_id)
+        and not is_gbif_dataset_identifier(identifier, gbif_uuid)
     ]
 
 
