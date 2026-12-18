@@ -1,0 +1,946 @@
+<!-- Featured data product: five products in accessible tabs, High Seas Biodiversity by default.
+     ?product=highseas|national|map|chart|range selects a tab on load; switching tabs updates that parameter.
+     Each product is initialised the first time its tab is shown. -->
+<style>
+  .section-product {
+    background-color: #eaf2f6;
+  }
+  .section-product h2 {
+    margin-bottom: 0.75rem;
+  }
+  .product-lead {
+    margin-bottom: 1.25rem;
+  }
+  .product-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .product-tab {
+    white-space: nowrap;
+    font: inherit;
+    color: var(--black);
+    background-color: transparent;
+    border: 1px solid var(--black);
+    border-radius: var(--bs-border-radius);
+    padding: 0.375rem 0.75rem;
+    cursor: pointer;
+  }
+  .product-tab:hover,
+  .product-tab[aria-selected="true"] {
+    background-color: #ffffff;
+  }
+  .product-tab:focus-visible {
+    outline: 2px solid var(--black);
+    outline-offset: 2px;
+  }
+  .featured-product:focus-visible {
+    outline: 2px solid var(--black);
+    outline-offset: 4px;
+  }
+  .product-intro {
+    margin-bottom: 1.5rem;
+  }
+  .product-panel {
+    background-color: #ffffff;
+    border-radius: 10px;
+    padding: 1.25rem;
+  }
+  .product-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    align-items: end;
+    margin-bottom: 1rem;
+  }
+  .product-controls .form-label {
+    font-size: 0.85rem;
+    margin-bottom: 0.25rem;
+  }
+  .product-controls .form-select {
+    min-width: 16rem;
+  }
+  .product-caption {
+    font-size: 0.9rem;
+    color: #495057;
+    margin-top: 50px;
+    margin-bottom: 0;
+  }
+  #product-map {
+    height: 440px;
+    width: 100%;
+    border-radius: 6px;
+    border: 1px solid #dee2e6;
+  }
+  .product-legend {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    margin-top: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .product-legend span.swatch {
+    display: inline-block;
+    width: 18px;
+    height: 12px;
+    opacity: 0.8;
+  }
+  #product-chart-wrap {
+    position: relative;
+    height: 380px;
+  }
+  #product-chart {
+    width: 100%;
+    height: 100%;
+  }
+  .product-stats {
+    font-size: 0.9rem;
+  }
+  .product-stats strong {
+    font-size: 1.1rem;
+  }
+  .area-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .area-stats .num {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .area-stats .lbl {
+    font-size: 0.85rem;
+    color: #495057;
+  }
+  .area-map {
+    height: 420px;
+    width: 100%;
+    border-radius: 6px;
+    border: 1px solid #dee2e6;
+  }
+  .area-side h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.6rem;
+  }
+  .group-bar {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr 4.5rem;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    margin-bottom: 0.35rem;
+  }
+  .group-bar .track {
+    background: #eef2f5;
+    border-radius: 3px;
+    height: 12px;
+  }
+  .group-bar .fillbar {
+    background: #2f6fef;
+    border-radius: 3px;
+    height: 12px;
+  }
+  .group-bar .val {
+    text-align: right;
+  }
+  .redlist-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 0.85rem;
+  }
+  .redlist-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .redlist-list .rl-name {
+    flex: 1;
+  }
+  .redlist-list .rl-rec {
+    color: #6c757d;
+    white-space: nowrap;
+  }
+  .iucn {
+    display: inline-block;
+    min-width: 2.2rem;
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    border-radius: 3px;
+    padding: 0.1rem 0.3rem;
+  }
+  .iucn-CR { background: #d81e05; color: #ffffff; }
+  .iucn-EN { background: #fc7f3f; color: #000000; }
+  .iucn-VU { background: #f9e814; color: #000000; }
+  .dataset-table {
+    font-size: 0.85rem;
+    margin-bottom: 0;
+  }
+  .dataset-table th {
+    font-weight: 600;
+  }
+  .product-loading {
+    color: #6c757d;
+    font-size: 0.85rem;
+  }
+  /* Shown when live data cannot be loaded */
+  .product-error {
+    background: #fff;
+    border: 1px solid var(--black);
+    border-radius: var(--bs-border-radius);
+    padding: 0.75rem 1rem;
+    font-size: 0.9rem;
+    max-width: 32rem;
+  }
+  .product-error .btn {
+    margin-left: 0.5rem;
+  }
+  .product-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.85);
+    z-index: 3;
+  }
+  .area-stats .product-error {
+    grid-column: 1 / -1;
+  }
+</style>
+
+<section class="section-product">
+  <div class="container">
+    <h2>Featured OBIS data products</h2>
+    <p class="product-lead">Explore marine biodiversity data with these five interactive tools built on contributions from the OBIS community.</p>
+
+    <div class="product-tabs" role="tablist" aria-label="Featured data products">
+      <button type="button" class="product-tab" role="tab" id="fp-tab-highseas" aria-controls="fp-panel-highseas" aria-selected="false" tabindex="-1" data-product="highseas">High Seas Biodiversity</button>
+      <button type="button" class="product-tab" role="tab" id="fp-tab-national" aria-controls="fp-panel-national" aria-selected="false" tabindex="-1" data-product="national">National Profiles</button>
+      <button type="button" class="product-tab" role="tab" id="fp-tab-map" aria-controls="fp-panel-map" aria-selected="false" tabindex="-1" data-product="map">Occurrence Maps</button>
+      <button type="button" class="product-tab" role="tab" id="fp-tab-chart" aria-controls="fp-panel-chart" aria-selected="false" tabindex="-1" data-product="chart">Species Statistics</button>
+      <button type="button" class="product-tab" role="tab" id="fp-tab-range" aria-controls="fp-panel-range" aria-selected="false" tabindex="-1" data-product="range">Potential Species Range</button>
+    </div>
+
+    <!-- 1. Species occurrence map -->
+    <div class="featured-product" id="fp-panel-map" role="tabpanel" aria-labelledby="fp-tab-map" tabindex="0" data-product="map" data-name="OBIS Occurrence Maps" hidden>
+      <p class="product-intro">
+        <strong>Where has a species been observed?</strong> Every record published to OBIS carries a location, a date and a link to the dataset it comes from. This map aggregates millions of these records into a grid, so you can see at a glance where a species has been observed. Choose a species, zoom in on a region, and follow the link to explore the underlying records and datasets.
+      </p>
+      <div class="product-panel">
+        <div class="product-controls">
+          <div>
+            <label for="product-map-species" class="form-label">Species</label>
+            <select id="product-map-species" class="form-select form-select-sm"></select>
+          </div>
+        </div>
+        <div id="product-map"></div>
+        <div class="product-legend" aria-label="Legend: number of records per grid cell">
+          <span>Records per grid cell:</span>
+          <span class="swatch" style="background:#2c7bb6"></span>1
+          <span class="swatch" style="background:#abd9e9"></span>10
+          <span class="swatch" style="background:#ffffbf"></span>100
+          <span class="swatch" style="background:#fdae61"></span>1,000
+          <span class="swatch" style="background:#d7191c"></span>10,000+
+        </div>
+        <p class="product-caption">
+          <strong>OBIS Occurrence Maps:</strong> Occurrence records of <em id="product-map-name"></em> published in OBIS, aggregated by grid cell. Use the + and − buttons or Ctrl/⌘ + scroll to zoom, drag to pan, and the square button for full screen. Grid cells reflect where species have been recorded, not their full range: areas with no records may simply be unsampled. <span class="product-live" id="map-live" hidden>Live data from OBIS, <time></time>.</span> <a id="product-map-link" href="#">Explore the records for this species ›</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- 2. Records per year chart -->
+    <div class="featured-product" id="fp-panel-chart" role="tabpanel" aria-labelledby="fp-tab-chart" tabindex="0" data-product="chart" data-name="OBIS Species Statistics" hidden>
+      <p class="product-intro">
+        <strong>How has knowledge of a species grown over time?</strong> OBIS brings together observations collected by thousands of researchers and institutions over more than two centuries. This chart shows how many records of a species have been published for each year of observation, revealing survey efforts, gaps and trends in monitoring. The same statistics are available to anyone through the OBIS API and the robis and pyobis packages.
+      </p>
+      <div class="product-panel">
+        <div class="product-controls">
+          <div>
+            <label for="product-chart-species" class="form-label">Species</label>
+            <select id="product-chart-species" class="form-select form-select-sm"></select>
+          </div>
+          <div>
+            <label for="product-chart-mode" class="form-label">Show</label>
+            <select id="product-chart-mode" class="form-select form-select-sm" style="min-width: 12rem;">
+              <option value="year">Records per year</option>
+              <option value="cumulative">Cumulative records</option>
+            </select>
+          </div>
+          <div>
+            <label for="product-chart-from" class="form-label">Period</label>
+            <select id="product-chart-from" class="form-select form-select-sm" style="min-width: 10rem;">
+              <option value="1950">Since 1950</option>
+              <option value="1900">Since 1900</option>
+              <option value="0">All years</option>
+            </select>
+          </div>
+          <div class="product-stats" id="product-chart-stats"></div>
+        </div>
+        <div id="product-chart-wrap"><div id="product-chart" role="img" aria-label="Number of OBIS records per year for the selected species"></div></div>
+        <p class="product-caption">
+          <strong>OBIS Species Statistics:</strong> Number of occurrence records of <em id="product-chart-name"></em> in OBIS by year of observation. Hover over the bars to see exact values. Changes over time reflect sampling and data publication effort as well as changes in the species itself. <span class="product-live" id="chart-live" hidden>Live data from OBIS, <time></time>.</span> <a id="product-chart-link" href="#">Explore the records for this species ›</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- 3. High seas biodiversity (areas beyond national jurisdiction) -->
+    <div class="featured-product" id="fp-panel-highseas" role="tabpanel" aria-labelledby="fp-tab-highseas" tabindex="0" data-product="highseas" data-name="OBIS High Seas Biodiversity" hidden>
+      <p class="product-intro">
+        <strong>What lives in the high seas?</strong> Areas beyond national jurisdiction cover nearly two thirds of the ocean and are now governed by the BBNJ Agreement. OBIS holds millions of observations from these waters, shared by researchers and institutions worldwide. Choose an ocean region to see what is known about its biodiversity: how many species have been recorded, which threatened species occur there, and where data has been collected. This evidence can inform area-based management tools, environmental impact assessments and the Agreement's Clearing-House Mechanism.
+      </p>
+      <div class="product-panel">
+        <div class="product-controls">
+          <div>
+            <label for="hs-area" class="form-label">Ocean region beyond national jurisdiction</label>
+            <select id="hs-area" class="form-select form-select-sm">
+              <option value="1">All high seas</option>
+              <option value="176">North Atlantic</option>
+              <option value="222">South Atlantic</option>
+              <option value="178">North Pacific</option>
+              <option value="225">South Pacific</option>
+              <option value="114">Indian Ocean</option>
+              <option value="223">Southern Ocean</option>
+              <option value="6">Arctic Ocean</option>
+            </select>
+          </div>
+        </div>
+        <div class="area-stats" id="hs-stats"></div>
+        <div class="row g-4">
+          <div class="col-lg-7">
+            <div class="area-map" id="hs-map"></div>
+            <div class="product-legend">
+              <span>Records per grid cell:</span>
+              <span class="swatch" style="background:#2c7bb6"></span>1
+              <span class="swatch" style="background:#abd9e9"></span>10
+              <span class="swatch" style="background:#ffffbf"></span>100
+              <span class="swatch" style="background:#fdae61"></span>1,000
+              <span class="swatch" style="background:#d7191c"></span>10,000+
+            </div>
+          </div>
+          <div class="col-lg-5 area-side">
+            <h3>Species recorded, by group</h3>
+            <div id="hs-groups" class="mb-4"></div>
+            <h3>Most recorded threatened species</h3>
+            <ul class="redlist-list" id="hs-redlist"></ul>
+          </div>
+        </div>
+        <p class="product-caption">
+          <strong>OBIS High Seas Biodiversity:</strong> Occurrence records published in OBIS for <span id="hs-name"></span>, aggregated by grid cell. Threatened species are those assessed as Critically Endangered (CR), Endangered (EN) or Vulnerable (VU) on the IUCN Red List. Areas with few records may reflect limited sampling rather than low biodiversity. <span class="product-live" id="hs-live" hidden>Live data from OBIS, <time></time>.</span> <a id="hs-link" href="#">Explore all records for this region ›</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- 4. National profiles (national waters, with dataset attribution) -->
+    <div class="featured-product" id="fp-panel-national" role="tabpanel" aria-labelledby="fp-tab-national" tabindex="0" data-product="national" data-name="OBIS National Profiles" hidden>
+      <p class="product-intro">
+        <strong>What does OBIS know about your national waters?</strong> Scientists and institutions around the world share their marine biodiversity observations through OBIS, and every dataset remains credited to those who collected it, under the licence they chose. Choose a country to see what is known about the biodiversity of its national waters: species recorded, threatened species, and the largest datasets with the institutions behind them. Profiles like this help identify knowledge gaps, support reporting on global biodiversity targets, and plan new monitoring.
+      </p>
+      <div class="product-panel">
+        <div class="product-controls">
+          <div>
+            <label for="np-area" class="form-label">Country</label>
+            <select id="np-area" class="form-select form-select-sm"><option>Loading countries…</option></select>
+          </div>
+        </div>
+        <div class="area-stats" id="np-stats"></div>
+        <div class="row g-4">
+          <div class="col-lg-7">
+            <div class="area-map" id="np-map"></div>
+            <div class="product-legend">
+              <span>Records per grid cell:</span>
+              <span class="swatch" style="background:#2c7bb6"></span>1
+              <span class="swatch" style="background:#abd9e9"></span>10
+              <span class="swatch" style="background:#ffffbf"></span>100
+              <span class="swatch" style="background:#fdae61"></span>1,000
+              <span class="swatch" style="background:#d7191c"></span>10,000+
+            </div>
+          </div>
+          <div class="col-lg-5 area-side">
+            <h3>Most recorded threatened species</h3>
+            <ul class="redlist-list" id="np-redlist"></ul>
+          </div>
+        </div>
+        <div class="area-side mt-4">
+          <h3>Largest datasets for these waters</h3>
+          <div id="np-datasets" class="table-responsive"></div>
+        </div>
+        <p class="product-caption">
+          <strong>OBIS National Profiles:</strong> Occurrence records published in OBIS for the national waters of <span id="np-name"></span>, based on its exclusive economic zone. Each dataset is listed with the institutions that created it and the licence they chose; record counts refer to these waters only. Threatened species are those assessed as Critically Endangered (CR), Endangered (EN) or Vulnerable (VU) on the IUCN Red List. <span class="product-live" id="np-live" hidden>Live data from OBIS, <time></time>.</span> <a id="np-link" href="#">Explore all records for this area ›</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- 5. Species range models -->
+    <div class="featured-product" id="fp-panel-range" role="tabpanel" aria-labelledby="fp-tab-range" tabindex="0" data-product="range" data-name="OBIS Species Distribution Models" hidden>
+      <p class="product-intro">
+        <strong>Where could a species live?</strong> Occurrence records only show where a species has been sampled. Species distribution models combine these records with environmental data such as temperature, salinity and depth to estimate where conditions are suitable for the species. Choose a species to see its potential range, and zoom in on a region to see where the model predicts the most suitable habitat.
+      </p>
+      <div class="product-panel">
+        <div id="product-range"></div>
+      </div>
+    </div>
+
+    <p style="text-align: center; margin-top: 2.5rem; font-size: 1.53rem;"><a href="https://products.obis.org" target="_blank" class="usecase-read-more"><strong>Browse all OBIS data products and tools ›</strong></a></p>
+  </div>
+</section>
+
+{% include map_libraries.html %}
+<script src="/assets/range-map-plugin.js"></script>
+<script>
+(function() {
+  const species = [
+    { id: 137094, name: "Delphinus delphis", common: "common dolphin" },
+    { id: 137205, name: "Caretta caretta", common: "loggerhead turtle" },
+    { id: 105847, name: "Rhincodon typus", common: "whale shark" },
+    { id: 126436, name: "Gadus morhua", common: "Atlantic cod" },
+    { id: 159559, name: "Pterois volitans", common: "red lionfish" },
+    { id: 137090, name: "Balaenoptera musculus", common: "blue whale" }
+  ];
+  const label = s => `${s.name} (${s.common})`;
+  const fill = (select) => species.forEach(s => select.add(new Option(label(s), s.id)));
+  const byId = id => species.find(s => s.id == id);
+
+  // Data status: a dated "Live data from OBIS" line on success, a clear message on failure.
+  function setLive(id, ok) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.hidden = !ok;
+    if (!ok) return;
+    const now = new Date();
+    const t = el.querySelector("time");
+    t.dateTime = now.toISOString().slice(0, 10);
+    t.textContent = now.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  }
+  function errorBox(retry, text = "Live data could not be loaded from OBIS right now. This is usually temporary.") {
+    const box = document.createElement("div");
+    box.className = "product-error";
+    box.setAttribute("role", "alert");
+    box.textContent = text;
+    if (retry) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-sm btn-outline-dark";
+      b.textContent = "Try again";
+      b.addEventListener("click", retry);
+      box.append(b);
+    }
+    return box;
+  }
+  // Replace an element's content with the message.
+  function showError(el, retry, text) {
+    el.replaceChildren(errorBox(retry, text));
+  }
+  // Lay the message over a map or chart, keeping what is underneath.
+  function showOverlay(container, retry, text) {
+    clearOverlay(container);
+    const o = document.createElement("div");
+    o.className = "product-overlay";
+    o.append(errorBox(retry, text));
+    container.append(o);
+  }
+  function clearOverlay(container) {
+    container.querySelectorAll(":scope > .product-overlay").forEach(o => o.remove());
+  }
+  // Fetch JSON, treating HTTP errors and requests that hang for 20 s as failures.
+  const getJSON = url => fetch(url, window.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(20000) } : {})
+    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+  // Watch the occurrence grid of a map: dated line once loaded, overlay if tiles fail.
+  function watchGrid(map, liveId, retry) {
+    let failed = false;
+    const onData = e => {
+      if (e.sourceId !== "occ" || !map.isSourceLoaded("occ")) return;
+      map.off("sourcedata", onData);
+      if (!failed && liveId) setLive(liveId, true);
+    };
+    const onError = e => {
+      if (e.sourceId !== "occ" || failed) return;
+      failed = true;
+      map.off("error", onError);
+      if (liveId) setLive(liveId, false);
+      showOverlay(map.getContainer(), retry, "The map could not be loaded from OBIS right now. This is usually temporary.");
+    };
+    if (map._gridWatch) { map.off("sourcedata", map._gridWatch[0]); map.off("error", map._gridWatch[1]); }
+    map._gridWatch = [onData, onError];
+    clearOverlay(map.getContainer());
+    map.on("sourcedata", onData);
+    map.on("error", onError);
+  }
+
+  const occPaint = {
+    "fill-color": ["interpolate", ["linear"], ["get", "doc_count"], 1, "#2c7bb6", 10, "#abd9e9", 100, "#ffffbf", 1000, "#fdae61", 10000, "#d7191c"],
+    "fill-opacity": 0.6
+  };
+  function setOccTiles(map, tileUrl) {
+    const source = map.getSource("occ");
+    if (source && typeof source.setTiles === "function") {
+      source.setTiles([tileUrl]);
+      return;
+    }
+    if (map.getLayer("occ")) map.removeLayer("occ");
+    if (source) map.removeSource("occ");
+    map.addSource("occ", { type: "vector", tiles: [tileUrl], scheme: "xyz" });
+    map.addLayer({ id: "occ", type: "fill", source: "occ", "source-layer": "grid", paint: occPaint });
+  }
+
+  const start = species[Math.floor(Math.random() * species.length)];
+
+  function initMap() {
+    const select = document.getElementById("product-map-species");
+    fill(select);
+    select.value = start.id;
+    const map = new maplibregl.Map({
+      container: "product-map",
+      style: {
+        version: 8,
+        sources: {
+          coastlines: { type: "vector", tiles: ["https://tiles.obis.org/coastlines_tiles/{z}/{x}/{y}.pbf"], minzoom: 0, maxzoom: 14 }
+        },
+        layers: [
+          { id: "background", type: "background", paint: { "background-color": "#ffffff" } },
+          { id: "coastlines", type: "line", source: "coastlines", "source-layer": "coastlines", paint: { "line-color": "#000000", "line-width": 0.5 } }
+        ]
+      },
+      bounds: [[-180, -60], [180, 78]],
+      renderWorldCopies: false,
+      attributionControl: false,
+      cooperativeGestures: true
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+    map.addControl(new maplibregl.FullscreenControl(), "top-right");
+    map.addControl(new maplibregl.ScaleControl(), "bottom-left");
+
+    function show(id) {
+      const s = byId(id);
+      document.getElementById("product-map-name").textContent = `${s.name} (${s.common})`;
+      document.getElementById("product-map-link").href = `/taxon/${s.id}`;
+      setLive("map-live", false);
+      watchGrid(map, "map-live", () => show(select.value));
+      setOccTiles(map, `https://api.obis.org/occurrence/tile/{x}/{y}/{z}.mvt?taxonid=${s.id}`);
+    }
+    map.on("load", () => show(select.value));
+    select.addEventListener("change", () => show(select.value));
+    return map;
+  }
+
+  // Same Plotly build as taxon/dataset/explore pages; loaded on first chart-tab open.
+  function loadPlotly() {
+    if (window.Plotly) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.plot.ly/plotly-3.0.1.min.js";
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error("Plotly failed to load"));
+      document.head.appendChild(s);
+    });
+  }
+
+  function initChart() {
+    const select = document.getElementById("product-chart-species");
+    const mode = document.getElementById("product-chart-mode");
+    const from = document.getElementById("product-chart-from");
+    const el = document.getElementById("product-chart");
+    const wrap = document.getElementById("product-chart-wrap");
+    const statsEl = document.getElementById("product-chart-stats");
+    fill(select);
+    select.value = start.id;
+    let years = [];
+    let plotted = false;
+
+    function draw() {
+      const s = byId(select.value);
+      document.getElementById("product-chart-name").textContent = `${s.name} (${s.common})`;
+      document.getElementById("product-chart-link").href = `/taxon/${s.id}`;
+      const min = Number(from.value);
+      const all = years.filter(d => d.year >= (min || 0));
+      if (!years.length || !window.Plotly) return;
+      clearOverlay(wrap);
+      if (!all.length) {
+        // Nothing in this period: don't leave the previous species' chart on screen
+        if (plotted) { Plotly.purge(el); plotted = false; }
+        showOverlay(wrap, null, "No records with a year of observation in this period.");
+        return;
+      }
+      const first = all[0].year, last = all[all.length - 1].year;
+      const lookup = Object.fromEntries(all.map(d => [d.year, d.records]));
+      const labels = [], values = [];
+      let total = mode.value === "cumulative" ? years.filter(d => d.year < first).reduce((a, d) => a + d.records, 0) : 0;
+      for (let y = first; y <= last; y++) {
+        const v = lookup[y] || 0;
+        total += v;
+        labels.push(y);
+        values.push(mode.value === "cumulative" ? total : v);
+      }
+      const cumulative = mode.value === "cumulative";
+      const trace = cumulative
+        ? {
+            type: "scatter",
+            mode: "lines",
+            x: labels,
+            y: values,
+            line: { color: "#2f6fef", width: 2 },
+            hovertemplate: "%{y:,.0f} records to date<extra></extra>"
+          }
+        : {
+            type: "bar",
+            x: labels,
+            y: values,
+            marker: { color: "#2f6fef" },
+            hovertemplate: "%{y:,.0f} records<extra></extra>"
+          };
+      const layout = {
+        height: 380,
+        margin: { l: 60, r: 16, t: 16, b: 52 },
+        showlegend: false,
+        bargap: 0.15,
+        hovermode: "x unified",
+        hoverlabel: { bgcolor: "#ffffff", bordercolor: "#dee2e6", font: { color: "#212529" } },
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)",
+        font: { color: "#212529", size: 12 },
+        xaxis: {
+          title: { text: "Year of observation", standoff: 8 },
+          showgrid: false,
+          zeroline: false,
+          tickformat: "d",
+          nticks: 12,
+          fixedrange: true
+        },
+        yaxis: {
+          title: { text: cumulative ? "Cumulative number of records" : "Number of records", standoff: 8 },
+          // Fixed range so the axis stays put while the values grow from zero
+          range: [0, (Math.max(...values) || 1) * 1.05],
+          gridcolor: "#eef2f5",
+          zeroline: false,
+          tickformat: ",.0f",
+          fixedrange: true,
+          automargin: true
+        }
+      };
+      const config = { responsive: true, displayModeBar: false };
+      // Draw at zero first, then grow to the real values (like the old Chart.js bars)
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const initial = reduce ? trace : { ...trace, y: values.map(() => 0) };
+      const run = plotted
+        ? Plotly.react(el, [initial], layout, config)
+        : Plotly.newPlot(el, [initial], layout, config);
+      plotted = true;
+      if (reduce) return run;
+      // Not returned: an animation interrupted by the next draw never settles its promise
+      return run.then(() => {
+        Plotly.animate(el,
+          { data: [{ y: values }], traces: [0] },
+          { transition: { duration: 600, easing: "cubic-out" }, frame: { duration: 600, redraw: false }, mode: "immediate" }
+        );
+      });
+    }
+
+    function load() {
+      const id = select.value;
+      clearOverlay(wrap);
+      setLive("chart-live", false);
+      statsEl.innerHTML = '<span class="product-loading">Loading…</span>';
+      loadPlotly().then(() => Promise.all([
+        getJSON(`https://api.obis.org/v3/statistics/years?taxonid=${id}`),
+        getJSON(`https://api.obis.org/v3/statistics?taxonid=${id}`)
+      ])).then(([y, stats]) => {
+        if (select.value !== id) return;
+        years = y.sort((a, b) => a.year - b.year);
+        statsEl.innerHTML =
+          `<strong>${stats.records.toLocaleString()}</strong> records from <strong>${stats.datasets.toLocaleString()}</strong> datasets`;
+        return draw();
+      }).then(() => {
+        if (select.value !== id) return;
+        setLive("chart-live", true);
+      }).catch(() => {
+        if (select.value !== id) return;
+        years = [];
+        if (plotted && window.Plotly) { Plotly.purge(el); plotted = false; }
+        statsEl.textContent = "";
+        showOverlay(wrap, load);
+      });
+    }
+    select.addEventListener("change", load);
+    mode.addEventListener("change", draw);
+    from.addEventListener("change", draw);
+    load();
+    return {
+      resize() {
+        if (plotted && window.Plotly) Plotly.Plots.resize(el);
+      }
+    };
+  }
+
+  // Shared helpers for the area-based products (high seas, national profiles)
+  const API = "https://api.obis.org/v3";
+  const fmt = n => Number(n).toLocaleString();
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function statTiles(el, stats, threatened) {
+    const tiles = [
+      [stats.records, "occurrence records"],
+      [stats.species, "species"],
+      [stats.datasets, "datasets"],
+      [threatened, "threatened species"]
+    ];
+    el.innerHTML = tiles.map(([n, l]) => `<div><div class="num">${n == null ? "…" : fmt(n)}</div><div class="lbl">${l}</div></div>`).join("");
+  }
+
+  function redlist(el, items) {
+    if (!items.length) { el.innerHTML = '<li class="product-loading">No threatened species recorded.</li>'; return; }
+    el.innerHTML = items.map(t => `<li><span class="iucn iucn-${t.category}">${t.category}</span>
+      <a class="rl-name" href="/taxon/${t.taxonID}"><em>${esc(t.scientificName)}</em></a>
+      <span class="rl-rec">${fmt(t.records)} records</span></li>`).join("");
+  }
+
+  function areaMap(container) {
+    const m = new maplibregl.Map({
+      container,
+      style: {
+        version: 8,
+        sources: { coastlines: { type: "vector", tiles: ["https://tiles.obis.org/coastlines_tiles/{z}/{x}/{y}.pbf"], minzoom: 0, maxzoom: 14 } },
+        layers: [
+          { id: "background", type: "background", paint: { "background-color": "#ffffff" } },
+          { id: "coastlines", type: "line", source: "coastlines", "source-layer": "coastlines", paint: { "line-color": "#000000", "line-width": 0.5 } }
+        ]
+      },
+      bounds: [[-180, -70], [180, 80]],
+      renderWorldCopies: false,
+      attributionControl: false,
+      cooperativeGestures: true
+    });
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+    m.addControl(new maplibregl.FullscreenControl(), "top-right");
+    m.addControl(new maplibregl.ScaleControl(), "bottom-left");
+    const ready = new Promise(res => m.on("load", res));
+    let fitToken = 0;
+    const worldBounds = [[-180, -70], [180, 80]];
+    // Prefer /occurrence/extent for camera bounds. Skip the call when not fitting
+    // (e.g. All high seas) and ignore wrapped / near-global boxes.
+    function boundsFromExtent(extent) {
+      if (!extent || extent.wrapped || !extent.bbox) return null;
+      const [w, s, e, n] = extent.bbox;
+      if (!(e > w) || e - w >= 300) return null;
+      return [[w, s], [e, n]];
+    }
+    m.showArea = (areaid, fit) => ready.then(() => {
+      const token = ++fitToken;
+      watchGrid(m, null, () => m.showArea(areaid, fit));
+      setOccTiles(m, `https://api.obis.org/occurrence/tile/{x}/{y}/{z}.mvt?areaid=${areaid}`);
+
+      if (!fit) {
+        m.fitBounds(worldBounds, { duration: 600 });
+        return;
+      }
+
+      getJSON(`https://api.obis.org/occurrence/extent?areaid=${areaid}`).then(extent => {
+        if (token !== fitToken) return;
+        const b = boundsFromExtent(extent);
+        m.fitBounds(b || worldBounds, { padding: b ? 30 : 0, maxZoom: 7, duration: 600 });
+      }).catch(() => {
+        if (token !== fitToken) return;
+        m.fitBounds(worldBounds, { duration: 600 });
+      });
+    });
+    return m;
+  }
+
+  function initHighSeas() {
+    const select = document.getElementById("hs-area");
+    const map = areaMap("hs-map");
+    const groupNames = { fish: "Fish", birds: "Birds", mammals: "Mammals", other: "Other" };
+    function load() {
+      const id = select.value;
+      const name = select.options[select.selectedIndex].text;
+      document.getElementById("hs-name").textContent = id === "1" ? "all areas beyond national jurisdiction" : `the high seas of the ${name}`;
+      document.getElementById("hs-link").href = `/area/${id}`;
+      const statsEl = document.getElementById("hs-stats");
+      statTiles(statsEl, {}, null);
+      setLive("hs-live", false);
+      document.getElementById("hs-groups").innerHTML = '<span class="product-loading">Loading…</span>';
+      document.getElementById("hs-redlist").innerHTML = '<li class="product-loading">Loading…</li>';
+      map.showArea(id, id !== "1");
+      Promise.all([
+        getJSON(`${API}/statistics?areaid=${id}`),
+        getJSON(`${API}/checklist/redlist?areaid=${id}&size=8`),
+        getJSON(`${API}/statistics/composition?areaid=${id}`)
+      ]).then(([stats, rl, comp]) => {
+        if (select.value !== id) return;
+        statTiles(statsEl, stats, rl.total);
+        redlist(document.getElementById("hs-redlist"), rl.results);
+        const max = Math.max(...Object.values(comp).map(g => g.species));
+        document.getElementById("hs-groups").innerHTML = Object.keys(groupNames).filter(k => comp[k]).map(k =>
+          `<div class="group-bar"><span>${groupNames[k]}</span><div class="track"><div class="fillbar" style="width:${(100 * comp[k].species / max).toFixed(1)}%"></div></div><span class="val">${fmt(comp[k].species)}</span></div>`).join("");
+        setLive("hs-live", true);
+      }).catch(() => {
+        if (select.value !== id) return;
+        showError(statsEl, load);
+        document.getElementById("hs-groups").innerHTML = '<span class="product-loading">Not available.</span>';
+        document.getElementById("hs-redlist").innerHTML = '<li class="product-loading">Not available.</li>';
+      });
+    }
+    select.addEventListener("change", load);
+    load();
+    return map;
+  }
+
+  // Who created the data: dataset creators first, then contacts, then institutes.
+  // The IOC/OBIS Secretariat is skipped: it appears on datasets it hosts, not ones it owns.
+  // Returns HTML (org names escaped); may include a "+N more" link to the dataset page.
+  function creators(x) {
+    const host = o => /intergovernmental oceanographic commission|obis secretariat/i.test(o);
+    const display = o => o.trim().replace(/\s+/g, " ").slice(0, 120);
+    // Dedupe key: case-fold, collapse space, strip a trailing "(ACRONYM)" so
+    // "… Forest" and "… Forest (INBO)" collapse to one entry.
+    const key = o => display(o).toLowerCase().replace(/\s*\([^)]{1,15}\)\s*$/, "").trim();
+    const pick = roles => (x.contacts || [])
+      .filter(c => roles.includes(c.type || c.role))
+      .map(c => c.organization)
+      .filter(o => o && String(o).trim() && !host(o));
+
+    let orgs = pick(["creator"]);
+    if (!orgs.length) orgs = pick(["contact", "associatedParty"]);
+    if (!orgs.length) orgs = (x.institutes || []).map(i => i.name).filter(o => o && !host(o));
+
+    const seen = new Map();
+    for (const o of orgs) {
+      const k = key(o);
+      if (!k || seen.has(k)) continue;
+      seen.set(k, display(o));
+    }
+    const unique = [...seen.values()];
+    if (!unique.length) return "Not specified";
+
+    const shown = unique.slice(0, 4);
+    const more = unique.length - shown.length;
+    let html = shown.map(o => esc(o)).join("; ");
+    if (more > 0) html += `; <a href="/dataset/${esc(x.id)}">+${more} more</a>`;
+    return html;
+  }
+  const countryName = n => n.replace(/: all$/, "");
+
+  function initNational() {
+    const select = document.getElementById("np-area");
+    const map = areaMap("np-map");
+    const featured = ["Republic of Korea", "Kenya", "Belgium", "Brazil: all", "Chile: all", "South Africa: all", "Philippines", "Fiji", "Norway: all", "Mexico: all", "India: all", "Senegal", "Indonesia", "New Zealand: all", "Portugal: all", "Canada: all"];
+    let token = 0;
+    function load() {
+      const id = select.value, my = ++token;
+      const name = select.options[select.selectedIndex].text;
+      document.getElementById("np-name").textContent = name;
+      document.getElementById("np-link").href = `/area/${id}`;
+      const statsEl = document.getElementById("np-stats");
+      statTiles(statsEl, {}, null);
+      setLive("np-live", false);
+      document.getElementById("np-redlist").innerHTML = '<li class="product-loading">Loading…</li>';
+      const dsEl = document.getElementById("np-datasets");
+      dsEl.innerHTML = '<span class="product-loading">Loading datasets…</span>';
+      map.showArea(id, true);
+      Promise.all([
+        getJSON(`${API}/statistics?areaid=${id}`),
+        getJSON(`${API}/checklist/redlist?areaid=${id}&size=8`)
+      ]).then(([stats, rl]) => {
+        if (my !== token) return;
+        statTiles(statsEl, stats, rl.total);
+        redlist(document.getElementById("np-redlist"), rl.results);
+        setLive("np-live", true);
+      }).catch(() => {
+        if (my !== token) return;
+        showError(statsEl, load);
+        document.getElementById("np-redlist").innerHTML = '<li class="product-loading">Not available.</li>';
+      });
+      getJSON(`${API}/dataset?areaid=${id}&size=6`).then(d => {
+        if (my !== token) return;
+        const top = d.results || [];
+        if (!top.length) { dsEl.innerHTML = '<span class="product-loading">No datasets yet for these waters.</span>'; return; }
+        dsEl.innerHTML = `<table class="table table-sm dataset-table"><thead><tr><th>Dataset</th><th>Data creators</th><th class="text-end">Records in this area</th></tr></thead><tbody>${
+          top.map(x => `<tr><td><a href="/dataset/${x.id}">${esc(x.title)}</a></td><td>${creators(x)}</td><td class="text-end">${fmt(x.records || 0)}</td></tr>`).join("")
+        }</tbody></table>`;
+      }).catch(() => {
+        if (my !== token) return;
+        showError(dsEl, load, "The list of datasets could not be loaded from OBIS right now. This is usually temporary.");
+      });
+    }
+    select.addEventListener("change", load);
+    function loadAreas() {
+      const statsEl = document.getElementById("np-stats");
+      statTiles(statsEl, {}, null);
+      getJSON(`${API}/area`).then(d => {
+        let areas = d.results.filter(a => a.type === "obis" && !a.name.includes(" - ") && !a.name.startsWith("Joint"));
+        // Where "X: all" exists, it replaces the mainland-only "X" (shown simply as "X").
+        const hasAll = new Set(areas.filter(a => a.name.endsWith(": all")).map(a => countryName(a.name)));
+        areas = areas.filter(a => !hasAll.has(a.name)).sort((a, b) => countryName(a.name).localeCompare(countryName(b.name)));
+        select.innerHTML = "";
+        areas.forEach(a => select.add(new Option(countryName(a.name), a.id)));
+        const options = featured.map(n => areas.find(a => a.name === n)).filter(Boolean);
+        select.value = (options.length ? options[Math.floor(Math.random() * options.length)] : areas[0]).id;
+        load();
+      }).catch(() => {
+        showError(statsEl, loadAreas, "The list of countries could not be loaded from OBIS right now. This is usually temporary.");
+        document.getElementById("np-redlist").innerHTML = '<li class="product-loading">Not available.</li>';
+        document.getElementById("np-datasets").innerHTML = "";
+      });
+    }
+    loadAreas();
+    return map;
+  }
+
+  function initRange() {
+    return renderRangeMap("product-range");
+  }
+
+  // Tabs: one product visible at a time; each is initialised the first time it is shown.
+  const inits = { highseas: initHighSeas, national: initNational, map: initMap, chart: initChart, range: initRange };
+  const instances = {};
+  const tabs = Array.from(document.querySelectorAll(".product-tab"));
+  const panels = Array.from(document.querySelectorAll(".featured-product"));
+  const DEFAULT = "highseas";
+
+  function select(key, { focus = false, updateUrl = true } = {}) {
+    tabs.forEach(t => {
+      const on = t.dataset.product === key;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      if (on && focus) t.focus();
+    });
+    panels.forEach(p => { p.hidden = p.dataset.product !== key; });
+    if (!(key in instances)) {
+      instances[key] = inits[key]() || null;
+    } else if (instances[key] && instances[key].resize) {
+      // A map drawn while its panel was hidden needs its size recomputed.
+      requestAnimationFrame(() => instances[key].resize());
+    }
+    if (updateUrl) {
+      const url = new URL(location.href);
+      url.searchParams.set("product", key);
+      history.replaceState(history.state, "", url);
+    }
+  }
+
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(t.dataset.product));
+    t.addEventListener("keydown", e => {
+      let j = null;
+      if (e.key === "ArrowRight") j = (i + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") j = (i - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") j = 0;
+      else if (e.key === "End") j = tabs.length - 1;
+      if (j === null) return;
+      e.preventDefault();
+      select(tabs[j].dataset.product, { focus: true });
+    });
+  });
+
+  const requested = new URLSearchParams(location.search).get("product");
+  select(Object.prototype.hasOwnProperty.call(inits, requested) ? requested : DEFAULT, { updateUrl: false });
+})();
+</script>
