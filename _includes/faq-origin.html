@@ -1,0 +1,16 @@
+{%- comment -%}
+  Origin pills for a General FAQ entry. Pass the entry's sources list: include.sources.
+  "manual-faq" in sources means the answer comes from the OBIS Manual. Any other source
+  (a numbered helpdesk conversation) means a community answer. An entry can have both.
+{%- endcomment -%}
+{%- assign has_manual = false -%}
+{%- assign has_community = false -%}
+{%- for s in include.sources -%}
+  {%- if s == "manual-faq" -%}{%- assign has_manual = true -%}{%- else -%}{%- assign has_community = true -%}{%- endif -%}
+{%- endfor -%}
+{%- if has_manual or has_community -%}
+<span class="faq-pills">
+  {%- if has_manual -%}<span class="faq-pill faq-pill-manual">OBIS Manual</span>{%- endif -%}
+  {%- if has_community -%}<span class="faq-pill faq-pill-community">Community</span>{%- endif -%}
+</span>
+{%- endif -%}
