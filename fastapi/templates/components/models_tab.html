@@ -31,45 +31,7 @@
 <section class="section-dense section-dark" data-model-info="sdm">
     <div class="container">
         <h2>Model details</h2>
-        <div class="row g-4">
-            <div class="col-12 col-md-6">
-                <h5>Model</h5>
-                <dl class="model-details">
-                    {% if models.log.model_fit_points %}
-                    <div><dt>Records used to fit</dt><dd>{{ "{:,}".format(models.log.model_fit_points) }}</dd></div>
-                    {% endif %}
-                    <div>
-                        <dt>Version</dt>
-                        <dd>{{ models.layers.versions.sdm.version | e }} <a href="{{ models.layers.versions.sdm.url | e }}" target="_blank">documentation <i class="bi bi-box-arrow-up-right small"></i></a></dd>
-                    </div>
-                    {% if models.variables %}
-                    <div>
-                        <dt>Environmental variables</dt>
-                        <dd>
-                            <ul class="list-unstyled mb-0">
-                                {% for variable in models.variables %}
-                                <li data-variable="{{ variable | e }}">{{ variable | e }}</li>
-                                {% endfor %}
-                            </ul>
-                        </dd>
-                    </div>
-                    {% endif %}
-                    {% if models.depth %}
-                    <div><dt>Depth layers <span data-model-help="depth"></span></dt><dd>{{ models.depth | e }}</dd></div>
-                    {% endif %}
-                </dl>
-            </div>
-            <div class="col-12 col-md-6">
-                <h5>Expert review</h5>
-                {% if models.review %}
-                    <p>This model has been reviewed by experts.</p>
-                    {% if models.review.quality %}<p>Model quality: <strong>{{ models.review.quality | e }}</strong></p>{% endif %}
-                    {% if models.review.evaluators %}<p>Reviewers: {{ models.review.evaluators | join(", ") | e }}</p>{% endif %}
-                {% else %}
-                    <p>This model has not yet been reviewed by experts. Treat the maps with caution.</p>
-                {% endif %}
-            </div>
-        </div>
+        {% include "components/models_details.html" %}
     </div>
 </section>
 
@@ -116,13 +78,9 @@
     </div>
 </section>
 
-<!-- <section class="section-dense">
+<section class="section-dense">
     <div class="container">
         <h2>How to cite</h2>
-        <p>When using data from this platform, please cite it as follows:</p>
-        <p class="model-citation">
-            Principe, S., Provoost, P., Appeltans, W., Assis, J., Burrows, M. T., Stephenson, F., Addamo, A., &amp; Costello, M. J. (2026). Species distribution models for marine species occurring in European waters - OBIS/MPA Europe (Version v.1.0.0) [Data set]. Zenodo.
-            <a href="https://doi.org/10.5281/zenodo.23018411" target="_blank">https://doi.org/10.5281/zenodo.23018411</a>
-        </p>
+        {% include "components/models_cite.html" %}
     </div>
-</section> -->
+</section>

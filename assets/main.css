@@ -1599,3 +1599,257 @@ a.meeting-badge {
     padding-left: 1rem;
     border-left: 3px solid var(--mof);
 }
+
+/* review of the model: levels, ratings by evaluator */
+.model-ladder {
+    display: flex;
+    margin-bottom: 1rem;
+    border-radius: 8px;
+    background-color: #ffffff;
+    overflow: hidden;
+}
+
+.model-ladder span {
+    flex: 1;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.85rem;
+    text-align: center;
+    color: #6c757d;
+}
+
+.model-ladder span.is-active {
+    color: #ffffff;
+    font-weight: 600;
+    background-color: var(--mof);
+}
+
+.model-review-note {
+    margin: 0 0 1rem;
+    padding-left: 1rem;
+    border-left: 3px solid var(--mof);
+    font-style: italic;
+}
+
+.model-review-table {
+    width: 100%;
+    font-size: 0.85rem;
+}
+
+.model-review-table th,
+.model-review-table td {
+    padding: 0.5rem 0.5rem 0.5rem 0;
+    font-weight: normal;
+    vertical-align: top;
+}
+
+.model-review-table thead th {
+    font-size: 0.75rem;
+    color: #6c757d;
+    line-height: 1.2;
+}
+
+.model-review-table thead th.model-review-group {
+    padding-bottom: 0.25rem;
+    border-bottom: 2px solid var(--mof);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--black);
+}
+
+.model-review-table tbody tr {
+    border-top: 1px solid #dee2e6;
+}
+
+.model-review-table tbody th {
+    min-width: 7rem;
+    font-weight: 600;
+}
+
+.model-review-table td small {
+    display: block;
+    color: #495057;
+    line-height: 1.2;
+}
+
+.model-review-table td.is-disputed {
+    background-color: rgba(186, 72, 127, 0.07);
+}
+
+.model-dots {
+    display: inline-flex;
+    gap: 3px;
+    margin-bottom: 0.2rem;
+}
+
+.model-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background-color: #d4d7da;
+}
+
+.model-dot.is-on {
+    background-color: var(--mof);
+}
+
+.model-review-legend {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    color: #6c757d;
+}
+
+.model-review-disputed {
+    color: var(--taxon);
+}
+
+.model-review-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0.6rem;
+    border: 1px solid var(--mof);
+    border-radius: 999px;
+    font-size: 0.8rem;
+    text-decoration: none;
+    color: var(--mof);
+}
+
+.model-review-chip[hidden] {
+    display: none;
+}
+
+.model-review-chip.is-expert {
+    background-color: var(--mof);
+    color: #ffffff;
+}
+
+.model-review-chip.is-none {
+    border-color: #adb5bd;
+    color: #6c757d;
+}
+
+/* report of a model: a page made to be printed as a PDF, without the site shell */
+.model-report-page {
+    background: #ffffff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.model-report-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.75rem 1.5rem;
+    border-bottom: 1px solid #dee2e6;
+    background-color: var(--light-grey);
+}
+
+.model-report-toolbar .btn {
+    color: #ffffff;
+    background-color: var(--mof);
+}
+
+.model-report-toolbar .btn:disabled {
+    opacity: 0.6;
+}
+
+/* as wide as the printed page, so the maps are not resized when printing */
+.model-report-container {
+    width: 718px;
+    max-width: 100%;
+    margin: 2rem auto 4rem;
+}
+
+.model-report-container h2 {
+    font-size: 1.4rem;
+}
+
+.model-report-logo {
+    height: 36px;
+}
+
+/* breakpoints follow the window, not the page, so stack as the printed page does */
+.model-report-container [class*="col-md-"],
+.model-report-container [class*="col-lg-"] {
+    flex: 0 0 100%;
+    width: 100%;
+    max-width: 100%;
+}
+
+.model-viewer-report .model-map {
+    height: 420px;
+}
+
+.model-viewer-report .model-panel {
+    margin-top: 1rem;
+    padding: 0;
+    border: 0;
+}
+
+.model-viewer-report .model-section + .model-section {
+    display: none;
+}
+
+.model-settings {
+    margin: 1rem 0 0;
+    font-size: 0.85rem;
+}
+
+.model-settings > div {
+    display: flex;
+    gap: 1rem;
+    padding: 0.25rem 0;
+    border-top: 1px solid #dee2e6;
+}
+
+.model-settings dt {
+    flex: 0 0 7rem;
+    font-weight: normal;
+    color: #6c757d;
+}
+
+.model-settings dd {
+    margin: 0;
+}
+
+.model-report-page .model-details dt {
+    flex-basis: 8rem;
+}
+
+@page {
+    size: A4;
+    margin: 10mm;
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+
+    .model-report-container {
+        margin: 0 auto;
+    }
+
+    .model-report-block,
+    .model-panel,
+    .model-curve-panel,
+    .map-container,
+    table tr {
+        break-inside: avoid;
+    }
+
+    h2, h3, h4, h5 {
+        break-after: avoid;
+    }
+
+    .maplibregl-ctrl,
+    .map-click-message {
+        display: none !important;
+    }
+}

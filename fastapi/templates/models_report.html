@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/js/bootstrap.bundle.min.js"></script>
+    <link rel="stylesheet" href="/assets/main.css">
+    <link rel="icon" href="/assets/favicon.png">
+    <link href="/assets/maplibre-gl.css" rel="stylesheet" />
+    <script src="/assets/maplibre-gl.js"></script>
+    <script src="https://cdn.plot.ly/plotly-3.0.1.min.js" charset="utf-8"></script>
+    <script src="/assets/script.js"></script>
+    <script src="/assets/models.js"></script>
+    <title>{{ taxon.scientificName | e }} — Model report | OBIS</title>
+</head>
+<body class="model-report-page">
+
+    <div class="model-report-toolbar no-print">
+        <a href="/taxon/{{ taxon.taxonID }}#models">&larr; Back to the taxon page</a>
+        <div class="d-flex align-items-center gap-3">
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="include-details" checked onchange="document.getElementById('report-details').style.display = this.checked ? '' : 'none';">
+                <label class="form-check-label" for="include-details">Include model details and review</label>
+            </div>
+            <button type="button" class="btn" id="report-print" onclick="window.print()" disabled>Preparing the maps…</button>
+        </div>
+    </div>
+
+    <div class="model-report-container">
+
+        <p class="text-muted small mb-0">Model report — generated {{ generated_at | e }}</p>
+        <div class="d-flex align-items-end gap-2 mb-2">
+            <h1 class="mb-0">{{ taxon.scientificName | e }}</h1>
+            {% if taxon.scientificNameAuthorship %}<span>{{ taxon.scientificNameAuthorship | e }}</span>{% endif %}
+        </div>
+        <p class="mb-1">
+            {% set ranks = [("kingdom", "kingdomid"), ("phylum", "phylumid"), ("class", "classid"), ("order", "orderid"), ("family", "familyid"), ("genus", "genusid")] %}
+            {% for rank, rank_id in ranks if taxon.get(rank) %}{{ taxon[rank] | e }}{% if not loop.last %} &gt; {% endif %}{% endfor %}
+        </p>
+        {% if taxon.vernacularNames %}<p class="mb-1">Vernacular names: {{ taxon.vernacularNames | join(", ") | e }}</p>{% endif %}
+        <p>
+            <span class="badge tag tag-mof">WoRMS: {{ taxon.taxonID }}</span>
+            <span class="badge tag tag-mof">Model version {{ models.layers.versions.sdm.version | e }}</span>
+            <span class="badge tag tag-mof">{{ {"none": "Not reviewed", "modeller": "Checked by the modeller", "expert": "Evaluated by experts"}[models.review.level] }}</span>
+        </p>
+
+        <div id="model-viewer" class="model-viewer-report"></div>
+
+        <div class="row g-4 mt-2 model-report-block" data-model-info="sdm">
+            <div class="col-12 col-lg-6">
+                <h5>Model metrics</h5>
+                <div id="model-metrics"></div>
+            </div>
+        </div>
+
+        <div class="mt-4 model-report-block" data-model-info="sdm">
+            <h5>Partial response curves <span class="text-muted small">(the four most important variables)</span></h5>
+            <div id="model-respcurves"></div>
+        </div>
+
+        <div class="row g-4 mt-2 model-report-block" data-model-info="thermal" hidden>
+            <div class="col-12 col-lg-6">
+                <h5>Estimated thermal limits</h5>
+                <div id="model-thermlimits"></div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <h5>Thermal range</h5>
+                <div id="model-thermdensity"></div>
+            </div>
+        </div>
+
+        <div id="report-details">
+            <h2 class="mt-5" data-model-info="sdm">Model details</h2>
+            <div data-model-info="sdm" class="model-report-block">
+                {% include "components/models_details.html" %}
+            </div>
+        </div>
+
+        <h2 class="mt-5">How to cite</h2>
+        <div class="model-report-block">
+            {% include "components/models_cite.html" %}
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mt-5">
+            <p class="text-muted small mb-0">Produced by <a href="https://www.ioc.unesco.org" target="_blank">IOC</a>-<a href="https://obis.org/" target="_blank">OBIS</a> — the Ocean Biodiversity Information System</p>
+            <img src="https://obis.org/images/IOC_OBIS_logo_b.png" alt="IOC / OBIS" class="model-report-logo">
+        </div>
+
+    </div>
+
+    <script>
+        initModelReport("{{ taxon.taxonID }}", {{ models.layers | tojson }})
+    </script>
+</body>
+</html>
