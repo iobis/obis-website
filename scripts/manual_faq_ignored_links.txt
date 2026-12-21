@@ -1,0 +1,11 @@
+# Links of the OBIS Manual FAQ that the link check of sync_manual_faq.py does not report.
+# One URL per line, with its anchor. Lines starting with # are comments.
+# These anchors do not exist on the manual pages (the manual renamed its sections).
+# The entries still open the right manual page, just at the top. Remove a line once the
+# manual FAQ is corrected, so that the check watches the link again.
+https://manual.obis.org/identifiers.html#introduction-to-identifiers
+https://manual.obis.org/vocabulary.html#map-emof-measurement-identifiers-to-preferred-bodc-vocabulary
+https://manual.obis.org/vocabulary.html#requesting-new-vocabulary-terms
+https://manual.obis.org/vocabulary.html#map-data-fields-to-darwin-core
+https://manual.obis.org/common_qc.html#uncertain-taxonomic-information
+https://manual.obis.org/data_sharing.html#simultaneous-publishing-to-gbif
