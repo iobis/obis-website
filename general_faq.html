@@ -28,7 +28,7 @@ permalink: /general_faq/
 </div>
 
 <div id="faq-no-results" class="text-center py-5" style="display: none;">
-  <p class="text-muted mb-1">No matches yet &mdash; try fewer or different words.</p>
+  <p class="text-muted mb-1">No matches yet. Try fewer or different words.</p>
 </div>
 
 {% assign pinned_faqs = site.general_faqs | where: "pinned", true | sort: "pin_order" %}
@@ -46,8 +46,7 @@ permalink: /general_faq/
        data-category="{{ entry.category | escape }}"
        data-teaser="{{ teaser | escape }}"
        data-url="{{ entry.url | relative_url }}"
-       data-pinned="{{ entry.pinned }}"
-       data-date="{{ entry.date_added }}">
+       data-pinned="{{ entry.pinned }}">
     <div class="card h-100 faq-card" style="transition: background-color 0.2s ease; cursor: pointer;" onmouseover="this.style.backgroundColor='#eeeeee'" onmouseout="this.style.backgroundColor=''">
       <div class="card-body" style="display: flex; flex-direction: column;">
         <p class="faq-card-category">{{ entry.category }}</p>

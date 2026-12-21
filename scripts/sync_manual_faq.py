@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Sync the General FAQ with the FAQ of the OBIS Manual (FAQ.md in iobis/manual).
+"""Sync the General FAQ with the FAQ of the OBIS Manual (FAQ.qmd in iobis/manual).
 
 Usage:
   python3 scripts/sync_manual_faq.py                 report only (nothing is written)
   python3 scripts/sync_manual_faq.py --apply         also write the safe changes (see below)
   python3 scripts/sync_manual_faq.py --accept 046 057   mark reviewed entries as up to date
-  Options: --file FAQ.md (use a local copy), --skip-links (no link check)
+  Options: --file FAQ.qmd (use a local copy), --skip-links (no link check)
   Links listed in scripts/manual_faq_ignored_links.txt are skipped by the link check.
 
 How entries are matched
@@ -25,6 +25,7 @@ What --apply does
   have reviewed one, `--accept NNN` records the new manual version as handled.
 """
 import argparse
+import datetime
 import hashlib
 import json
 import re
@@ -40,10 +41,10 @@ ROOT = Path(__file__).resolve().parent.parent
 FAQS = ROOT / "_general_faqs"
 IGNORED_LINKS = ROOT / "scripts" / "manual_faq_ignored_links.txt"
 GLOSSARY_SCRIPT = ROOT / ".claude/skills/obis-faq-builder/scripts/add_glossary_links.py"
-RAW_URL = "https://raw.githubusercontent.com/iobis/manual/master/FAQ.md"
-COMMIT_API = "https://api.github.com/repos/iobis/manual/commits?path=FAQ.md&per_page=1"
+RAW_URL = "https://raw.githubusercontent.com/iobis/manual/master/FAQ.qmd"
+COMMIT_API = "https://api.github.com/repos/iobis/manual/commits?path=FAQ.qmd&per_page=1"
 MANUAL = "https://manual.obis.org/"
-TODAY = __import__("datetime").date.today().isoformat()
+TODAY = datetime.date.today().isoformat()
 
 CATEGORY = {
     "General": "General",
@@ -321,7 +322,6 @@ def main():
 
     by_q = {norm(q): (e, k) for e in entries for k, q in enumerate(e["questions"])}
     matched, report = set(), {"new": [], "retargeted": [], "reworded": [], "changed": [], "removed": [], "ok": 0}
-    seen_entries = {}
     for it in items:
         hit = by_q.get(norm(it["question"]))
         how = "question"
@@ -335,7 +335,6 @@ def main():
             continue
         e, k = hit
         matched.add((e["num"], k))
-        seen_entries.setdefault(e["num"], e)
         old_hash = e["hashes"][k] if k < len(e["hashes"]) else ""
         if how == "target":
             report["reworded"].append((e, it))

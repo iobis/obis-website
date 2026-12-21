@@ -5,12 +5,12 @@ tags: [vocabulary, bodc, new-terms]
 answerer:
   - "OBIS Manual contributors"
 sources: [manual-faq]
-manual_commit: cd40408
+manual_commit: 80164fc
 manual_questions:
   - "I can't find a suitable vocabulary, what do I do? How do I request a new vocabulary term?"
-manual_target: "vocabulary.html#requesting-new-vocabulary-terms"
+manual_target: "vocabulary.html#request-new-vocabulary-terms"
 manual_hashes:
-  - "fd72131fb136"
+  - "1edaee6669c4"
 date_added: 2026-11-05
 date_updated: 2026-11-05
 related: []
@@ -18,4 +18,4 @@ pinned: false
 changelog: []
 ---
 
-There is an entry in the OBIS Manual that directly answers that question. You can access it here: [https://manual.obis.org/vocabulary.html#requesting-new-vocabulary-terms](https://manual.obis.org/vocabulary.html#requesting-new-vocabulary-terms)
+There is an entry in the OBIS Manual that directly answers that question. You can access it here: [https://manual.obis.org/vocabulary.html#request-new-vocabulary-terms](https://manual.obis.org/vocabulary.html#request-new-vocabulary-terms)

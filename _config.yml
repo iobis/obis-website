@@ -37,7 +37,6 @@ exclude:
   - nginx
   - runtime
   - docker-compose.yml
-  - general_faq/HANDOVER.md
   - sources_general-faq
 
 collections:

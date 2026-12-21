@@ -1,7 +1,7 @@
 ---
 question: "Can I add polygon or line transect data to OBIS?"
 category: "Data formatting"
-tags: [footprintwkt, polygons, transects, coordinates, formatting]
+tags: [footprintwkt, polygon, transects, coordinates, formatting]
 answerer:
   - "OBIS Manual contributors"
 sources: [manual-faq]
