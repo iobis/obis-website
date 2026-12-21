@@ -11,3 +11,6 @@ _cache
 fastapi/static
 .venv*
 .venv-ssr-test/
+
+# Raw FAQ source conversations (contain personal data; deleted after publication)
+sources_general-faq/

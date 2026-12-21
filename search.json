@@ -1,0 +1,21 @@
+---
+layout: none
+---
+[
+  {% assign pinned_faqs = site.general_faqs | where: "pinned", true | sort: "pin_order" %}
+  {% assign unpinned_faqs = site.general_faqs | where: "pinned", false | sort: "date_added" | reverse %}
+  {% assign all_faqs = pinned_faqs | concat: unpinned_faqs %}
+  {% for entry in all_faqs %}
+  {
+    "question": {{ entry.question | jsonify }},
+    "also_asked": {{ entry.also_asked | jsonify }},
+    "tags": {{ entry.tags | jsonify }},
+    "category": {{ entry.category | jsonify }},
+    "teaser": {{ entry.content | strip_html | strip_newlines | truncate: 300 | jsonify }},
+    "url": {{ entry.url | relative_url | jsonify }},
+    "pinned": {{ entry.pinned }},
+    "pin_order": {{ entry.pin_order | default: 9999 }},
+    "date_added": {{ entry.date_added | jsonify }}
+  }{% unless forloop.last %},{% endunless %}
+  {% endfor %}
+]

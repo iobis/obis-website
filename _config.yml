@@ -37,7 +37,8 @@ exclude:
   - nginx
   - runtime
   - docker-compose.yml
-  - faq/HANDOVER.md
+  - general_faq/HANDOVER.md
+  - sources_general-faq
 
 collections:
   partnerships:
@@ -48,9 +49,9 @@ collections:
     output: true
   sources:
     output: true
-  faqs:
+  general_faqs:
     output: true
-    permalink: /faq/:name/
+    permalink: /general_faq/:name/
   cg_reports:
     output: true
     permalink: /community/coordination-groups/:name/
@@ -58,9 +59,9 @@ collections:
 defaults:
   - scope:
       path: ""
-      type: faqs
+      type: general_faqs
     values:
-      layout: faq
+      layout: general_faq
   - scope:
       path: ""
       type: cg_reports
@@ -134,8 +135,8 @@ menu:
       target: "_blank"
   - title: "Resources"
     subitems:
-    #- title: "Knowledge base"
-    #  url: "/faq"
+    - title: "General FAQ"
+      url: "/general_faq"
     - title: "Publications citing OBIS"
       url: "/resources/publications"
     - title: "OBIS manual"

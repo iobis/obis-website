@@ -447,6 +447,16 @@ h1 + .badge-mapper {
     line-height: 1.5;
 }
 
+/* Inline code in FAQ answers: no grey box, border, padding or margin (code blocks keep theirs) */
+.faq-body code.highlighter-rouge {
+    background: none;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+}
+
 .highlighter-rouge .k, .highlighter-rouge .kd {
     color: #d73a49;
     font-weight: bold;
@@ -730,7 +740,7 @@ a.meeting-badge {
 
 .faq-hero {
     text-align: center;
-    padding: 2.5rem 0 1.25rem;
+    padding: 2.5rem 0 2.25rem;
 }
 
 .faq-hero-title {
@@ -742,37 +752,26 @@ a.meeting-badge {
 .faq-hero-subtitle {
     color: #6c757d;
     line-height: 1.4;
-    margin-bottom: 1.75rem;
+    margin-bottom: 0.9rem;
+}
+
+.faq-hero-note {
+    color: #6c757d;
+    font-size: 0.68rem;
+    line-height: 1.8;
+    max-width: 640px;
+    margin: 1.75rem auto 0;
+}
+
+.faq-hero-note .faq-pill {
+    font-size: 0.56rem;
+    padding: 0.24rem 0.52rem;
+    margin-right: 0.15rem;
 }
 
 .faq-search-wrap {
-    max-width: 640px;
+    max-width: 720px;
     margin: 0 auto;
-}
-
-.faq-search-group {
-    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-.faq-search-icon {
-    background-color: #fff;
-    border-right: none;
-    color: #6c757d;
-    font-size: 1.1rem;
-}
-
-.faq-search-input {
-    border-left: none;
-    font-size: 1.05rem;
-    padding: 0.75rem 1rem;
-    border-radius: 0 10px 10px 0 !important;
-}
-
-.faq-search-input:focus {
-    box-shadow: none;
-    border-color: #dee2e6;
 }
 
 .faq-card {
@@ -794,6 +793,35 @@ a.meeting-badge {
     text-transform: uppercase;
     letter-spacing: 0.04em;
     margin-bottom: 0.9rem;
+}
+
+.faq-pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.faq-pill {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--tags);
+    letter-spacing: 0.02em;
+}
+
+/* OBIS Manual answers: solid blue pill */
+.faq-pill-manual {
+    background-color: var(--tags);
+    color: #fff;
+}
+
+/* Community answers: reversed pill, blue outline on a transparent background */
+.faq-pill-community {
+    background-color: transparent;
+    color: var(--tags);
 }
 
 .faq-card-teaser {
