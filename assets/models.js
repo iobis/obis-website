@@ -1159,8 +1159,7 @@ async function renderThermalInfo(limitsElement, densityElement, url) {
     }, { responsive: true, displayModeBar: false });
 }
 
-// temporary local copy; the final file is served from s3://obis-maps/sdm/index/model-taxa.parquet
-const MODEL_TAXA_URL = "/assets/data/model-taxa.parquet";
+const MODEL_TAXA_URL = "https://obis-maps.s3.us-east-1.amazonaws.com/sdm/index/model-taxa.parquet";
 
 async function renderModelSearch(element, url = MODEL_TAXA_URL) {
     const container = document.getElementById(element);
