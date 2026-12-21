@@ -60,7 +60,7 @@ echo "All entries valid."
 echo ""
 
 # Stage, commit, and push
-git -C "$(dirname "$FAQS_DIR")" add _general_faqs/ search.json
+git -C "$(dirname "$FAQS_DIR")" add _general_faqs/ general_faq-search.json
 git -C "$(dirname "$FAQS_DIR")" commit -m "Publish FAQ entries"
 git -C "$(dirname "$FAQS_DIR")" push
 
