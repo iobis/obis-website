@@ -14,10 +14,7 @@
       also_asked: el.dataset.alsoAsked  || '',
       tags:       el.dataset.tags        || '',
       category:   el.dataset.category   || '',
-      teaser:     el.dataset.teaser      || '',
-      pinned:     el.dataset.pinned === 'true',
-      pin_order:  parseInt(el.dataset.pinOrder || '9999', 10),
-      date:       el.dataset.date        || ''
+      teaser:     el.dataset.teaser      || ''
     };
   });
 

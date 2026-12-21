@@ -10,14 +10,6 @@ ERRORS=0
 required_fields=(question category tags answerer sources date_added date_updated pinned)
 editorial_flags=(EDITORIAL\ NOTE VERIFY TODO FIXME)
 
-check_field() {
-  local file="$1" field="$2"
-  if ! grep -qE "^${field}:" "$file"; then
-    echo "  MISSING field '${field}'" >&2
-    ERRORS=$(( ERRORS + 1 ))
-  fi
-}
-
 if [[ ! -d "$FAQS_DIR" ]]; then
   echo "ERROR: _general_faqs/ directory not found at $FAQS_DIR" >&2
   exit 1
@@ -27,7 +19,7 @@ shopt -s nullglob
 files=("$FAQS_DIR"/*.md)
 
 if [[ ${#files[@]} -eq 0 ]]; then
-  echo "No entries found in _general_faqs/ — nothing to publish." >&2
+  echo "No entries found in _general_faqs/: nothing to publish." >&2
   exit 1
 fi
 
@@ -72,7 +64,7 @@ git -C "$(dirname "$FAQS_DIR")" add _general_faqs/ search.json
 git -C "$(dirname "$FAQS_DIR")" commit -m "Publish FAQ entries"
 git -C "$(dirname "$FAQS_DIR")" push
 
-echo "Done — Jekyll will rebuild and entries will be live shortly."
+echo "Done. Jekyll will rebuild and entries will be live shortly."
 
 # Remove raw source conversations that have now been published.
 # Usage: scripts/publish.sh [--yes]   (--yes skips the confirmation prompt)
