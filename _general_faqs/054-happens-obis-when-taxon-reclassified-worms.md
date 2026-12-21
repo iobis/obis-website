@@ -1,7 +1,7 @@
 ---
 question: "What happens in OBIS when a taxon is reclassified in WoRMS?"
 category: "Taxonomy"
-tags: [taxonomy, worms, reclassification, originalscientificname, accepted-names]
+tags: [taxonomy, worms, reclassification, originalscientificname, accepted-name]
 answerer:
   - "OBIS Manual contributors"
 sources: [manual-faq]

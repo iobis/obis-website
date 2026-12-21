@@ -1,7 +1,7 @@
 ---
 question: "How do I update the contact information listed for my node on the OBIS website?"
 category: "General"
-tags: [nodes, contact, metadata, oceanexpert]
+tags: [nodes, contact, metadata, ocean-expert]
 answerer:
   - "OBIS Manual contributors"
 sources: [manual-faq]

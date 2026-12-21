@@ -1,7 +1,7 @@
 ---
 question: "Why are some of my datasets missing from my organisation's OBIS institute page, and how can I fix it?"
 category: "Data management"
-tags: [institute-page, organizations, metadata, ipt, contacts, affiliation, reference-table]
+tags: [institute-page, organizations, metadata, ipt, contact, affiliation, reference-table]
 answerer:
   - "Mathew Biddle, NOAA US IOOS"
   - "Pieter Provoost, OBIS Secretariat"
