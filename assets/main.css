@@ -787,12 +787,17 @@ a.meeting-badge {
     margin-bottom: 1rem;
 }
 
-/* Feedback button on a General FAQ entry page, with its note beside it (below it on narrow screens) */
+/* Feedback email link on a General FAQ entry page: small and grey, dark and underlined on hover */
 .faq-feedback {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
+    color: #6c757d;
+    font-size: 0.85rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.faq-feedback:hover {
+    color: var(--black);
+    text-decoration: underline;
 }
 
 .faq-card-category {
