@@ -55,10 +55,8 @@ permalink: /general_faq/
           <a href="{{ entry.url | relative_url }}">{{ entry.question }}</a>
         </h5>
         <p class="card-text faq-card-teaser">{{ teaser }}</p>
-        {% capture feedback_subject %}Comment on FAQ card {{ entry.question }}{% endcapture %}
-        <div class="faq-card-actions">
+        <div style="margin-top: auto; padding-top: 0.75rem;">
           <a href="{{ entry.url | relative_url }}" class="usecase-read-more" aria-label="Read full answer to: {{ entry.question | escape }}"><strong>Read answer &rsaquo;</strong></a>
-          <a href="mailto:helpdesk@obis.org?subject={{ feedback_subject | strip | url_encode | replace: '+', '%20' }}" class="faq-feedback" aria-label="Send feedback on: {{ entry.question | escape }}"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Feedback</a>
         </div>
       </div>
     </div>

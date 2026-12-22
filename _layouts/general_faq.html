@@ -37,6 +37,12 @@
         {{ content | replace: '<a href=', '<a target="_blank" rel="noopener noreferrer" href=' }}
       </div>
 
+      {% capture feedback_subject %}Comment on FAQ card {{ page.question }}{% endcapture %}
+      <div class="faq-feedback mt-4">
+        <a class="btn" href="mailto:helpdesk@obis.org?subject={{ feedback_subject | strip | url_encode | replace: '+', '%20' }}"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Send feedback</a>
+        <span class="text-muted small">Spotted an error or have something to add? Write to the OBIS helpdesk.</span>
+      </div>
+
       <div class="mt-5 pt-3 border-top text-muted small">
         <p class="mb-0">
           Answered by
