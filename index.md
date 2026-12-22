@@ -68,23 +68,23 @@ layout: default
 
 {% include featured_product.html %}
 
-<section class="section-highlight">
+<section class="section-light">
   <div class="container">
     <h2>Featured news and stories</h2>
     {% assign filtered_posts = site.posts | sort: 'date' | reverse %}
-    {% include post_cards.html filtered_posts=filtered_posts limit=6 %}
+    {% include post_cards.html filtered_posts=filtered_posts limit=3 %}
     <p style="text-align: center; margin-top: 2.5rem; font-size: 1.53rem;"><a href="/news" class="usecase-read-more"><strong>Read more news ›</strong></a></p>
   </div>
 </section>
 
-<section class="section-light">
+<section class="section-highlight">
   <div class="container">
     <h2>Recent datasets</h2>
     <div id="datasets" class="row row-cols-1 row-cols-md-3 g-4"></div>
   </div>
 </section>
 
-<section class="section-highlight">
+<section class="section-light">
   <div class="container">
 
     <div class="row align-items-center">
@@ -201,7 +201,7 @@ async function loadRecentDatasets() {
         : '';
 
       card.innerHTML = `
-      <div class="card h-100" style="transition: background-color 0.2s ease; cursor: pointer;" onmouseover="this.style.backgroundColor='#eeeeee'" onmouseout="this.style.backgroundColor=''">
+      <div class="card h-100 border-0" style="transition: background-color 0.2s ease; cursor: pointer;" onmouseover="this.style.backgroundColor='#eaf2f6'" onmouseout="this.style.backgroundColor=''">
         <div class="card-body" style="display: flex; flex-direction: column;">
           <h5 class="card-title">
             <a href="/dataset/${dataset.id}">${dataset.title}</a>
