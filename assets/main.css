@@ -787,7 +787,13 @@ a.meeting-badge {
     margin-bottom: 1rem;
 }
 
-/* Feedback email link on a General FAQ entry page: small and grey, dark and underlined on hover */
+/* Feedback line on a General FAQ entry page: small grey sentence, then the email link */
+.faq-feedback-note {
+    color: #6c757d;
+    font-size: 0.85rem;
+}
+
+/* Feedback email link: grey, dark and underlined on hover */
 .faq-feedback {
     color: #6c757d;
     font-size: 0.85rem;

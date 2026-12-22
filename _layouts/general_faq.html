@@ -38,7 +38,8 @@
       </div>
 
       {% capture feedback_subject %}Comment on FAQ card {{ page.question }}{% endcapture %}
-      <p class="mt-4 mb-0">
+      <p class="faq-feedback-note mt-4 mb-0">
+        Did you spot something that wasn't right, or do you want to add insights to this question? Send us a message:
         <a class="faq-feedback" href="mailto:helpdesk@obis.org?subject={{ feedback_subject | strip | url_encode | replace: '+', '%20' }}" aria-label="Send feedback on this answer to the OBIS helpdesk"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Feedback</a>
       </p>
 
