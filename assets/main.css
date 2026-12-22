@@ -787,6 +787,24 @@ a.meeting-badge {
     margin-bottom: 1rem;
 }
 
+/* Feedback line on a General FAQ entry page: grey sentence, then the email link.
+   Its size comes from Bootstrap's .small, the same as the answerer block above it. */
+.faq-feedback-note {
+    color: #6c757d;
+}
+
+/* Feedback email link: grey, dark and underlined on hover */
+.faq-feedback {
+    color: #6c757d;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.faq-feedback:hover {
+    color: var(--black);
+    text-decoration: underline;
+}
+
 .faq-card-category {
     font-size: 0.75rem;
     color: #6c757d;

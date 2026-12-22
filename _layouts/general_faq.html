@@ -42,9 +42,16 @@
           Answered by
           {% assign answerers = page.answerer %}
           {% for a in answerers %}{{ a }}{% unless forloop.last %}, {% endunless %}{% endfor %}.
+          First published {{ page.date_added | date: "%-d %B %Y" }}.
         </p>
-        <p class="mb-0">First published {{ page.date_added | date: "%-d %B %Y" }}.</p>
       </div>
+
+      {% capture feedback_subject %}Comment on FAQ card {{ page.question }}{% endcapture %}
+      <p class="faq-feedback-note small mt-4 mb-0">
+        Did you spot something that wasn't right, or do you want to add insights to this question?<br>
+        Send us a message:
+        <a class="faq-feedback" href="mailto:helpdesk@obis.org?subject={{ feedback_subject | strip | url_encode | replace: '+', '%20' }}" aria-label="Send feedback on this answer to the OBIS helpdesk"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Feedback</a>
+      </p>
 
       {% if page.changelog.size > 0 %}
       <details class="mt-3 small text-muted">
