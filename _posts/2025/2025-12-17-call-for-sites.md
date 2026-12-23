@@ -7,11 +7,9 @@ tags:
 - eDNA Expeditions
 purpose: news
 feed: true
-image: /images/eDNA_card_2_thumb.jpg
+image: /images/eDNA_card.jpg
+thumbnail: /images/eDNA_card_2_thumb.jpg
 ---
-<img alt="" src="/images/eDNA_card.jpg" style="width: 100%;">
-<i></i>  
-<br><br>
 The second phase of the eDNA Expeditions—a project under the Intergovernmental Oceanographic Commission (IOC) of UNESCO, supported by Minderoo Foundation, led by OBIS, with technical collaboration of Wilderlab—aims to build a global environmental DNA (eDNA) sampling network across 25 marine sites. All biomolecular data collected at participating sites will directly support local management as well as decision-making, and will be openly shared through OBIS. We are now inviting marine protected sites worldwide to express their interest in joining the initiative.
 
 During Phase I of the project (2022–2024), over 250 young citizen scientists from 19 countries collected eDNA samples that revealed more than 4,000 marine species, from microscopic bacteria to whales. The experience demonstrated how powerful, efficient, and non-invasive eDNA can be for understanding marine life. Results from the first phase can be explored [here](%20https://dashboard.ednaexpeditions.org/).

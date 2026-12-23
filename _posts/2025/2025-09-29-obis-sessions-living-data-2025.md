@@ -2,7 +2,9 @@
 author: OBIS
 excerpt: Don't miss a topic, join the conversation in person or online
 feed: true
-image: /images/obis-sess.png
+image: /images/LV25_header2.jpg
+thumbnail: /images/obis-sess.png
+imageAlt: "Living Data 2025"
 lang: en
 layout: post
 purpose: news
@@ -10,10 +12,6 @@ tags:
 - Living Data 2025
 title: All the OBIS sessions at Living Data 2025 at a glance!
 ---
-
-<img alt="Living Data 2025" src="/images/LV25_header2.jpg" style="width: 100%;">
-<i></i>  
-<br><br>
 As the first global conference dedicated to biodiversity data, Living Data 2025 (21–24 October, Bogotá & online) will bring together scientists, data managers, policymakers, and communities from around the world to discuss the future of biodiversity information, from local to global levels. OBIS and its community will play a central role in the programme, leading or co-organizing a vast range of sessions covering crucial topics such as data standards, models and DNA-derived technologies, community engagement, regional cooperation, and the use of marine biodiversity data to support global decision-making.
 
 To help you navigate the programme, we have gathered all OBIS-led sessions below. 

@@ -8,11 +8,11 @@ tags:
 - SG-OBIS-13
 purpose: news
 feed: true
-image: /images/community-heroes_card_thumb.jpg
+image: /images/community-heroes_card.jpg
+thumbnail: /images/community-heroes_card_thumb.jpg
+imageAlt: "OBIS Nodes Awards 2025 at OBIS-SG-13 in Bogotá, Colombia"
+imageCaption: "OBIS Nodes Awards 2025 at OBIS-SG-13 in Bogotá, Colombia"
 ---
-<img alt="OBIS Nodes Awards 2025 at OBIS-SG-13 in Bogotá, Colombia" src="/images/community-heroes_card.jpg" style="width: 100%;">
-<i>OBIS Nodes Awards 2025 at OBIS-SG-13 in Bogotá, Colombia</i>  
-<br><br>
 Held during the Nodes Coordination Group meeting at the 13th session of the IODE Steering Group for OBIS, in Bogotá, the first OBIS Nodes Awards celebrated the dedication, generosity, and collaborative spirit that define the OBIS Community. The awards highlighted the vital work carried out by OBIS Nodes, from developing local contribution capacity to actively mobilizing and publishing data in OBIS. Through the presentation of the first six *Community Hero Awards*—attributed to **Martha Vides, Yi-Ming Gan, Carolina Peralta, Leen Vandepitte, Ei Fujioka,** and **Ruben Perez Perez—**and the first *OBIS Node Acknowledgement Award*—attributed to the **OBIS Black Sea Node—**we celebrated the collective achievements of the entire OBIS Community, in all its diversity and collegiality. Each of the awardees embodies the spirit of open science and the belief that shared data can drive better understanding and stewardship of the ocean. Their work, from regional leadership and capacity building to advancing standards and data mobilisation, represents the very best of what our community can achieve together.
 
 <br><br>

@@ -8,11 +8,11 @@ tags:
 - SG-OBIS-13
 purpose: news
 feed: true
-image: /images/Kogia-Marla-Tomorug-2024_thumb.jpg
+image: /images/Kogia-Marla-Tomorug-2024_Marla-Tomorug_Kogia_Andaman-Islands_India-0291_s.jpg
+thumbnail: /images/Kogia-Marla-Tomorug-2024_thumb.jpg
+imageAlt: "School of Barracuda in the Andaman Islands. Photo: Marla Tomorug / Kogia"
+imageCaption: "School of Barracuda in the Andaman Islands. Photo: Marla Tomorug / Kogia"
 ---
-<img alt="School of Barracuda in the Andaman Islands. Photo: Marla Tomorug / Kogia" src="/images/Kogia-Marla-Tomorug-2024_Marla-Tomorug_Kogia_Andaman-Islands_India-0291_s.jpg" style="width: 100%;">
-<i>School of Barracuda in the Andaman Islands. Photo: Marla Tomorug / Kogia</i>  
-<br><br>
 The 13th session of the International Oceanographic Data and Information Exchange (IODE)  Steering Group for OBIS, held alongside annual OBIS Data, Nodes, and Products Coordination Group meetings, took place in Bogotá, Colombia, from 25 to 27 October 2025\. Organized back-to-back with the [Living Data 2025](https://www.livingdata2025.com/) conference and hosted by OBIS Colombia/INVEMAR, the meetings gathered representatives of the OBIS Nodes, Secretariat, Coordination Groups, and Steering Group for focused discussions, workshops, and coordination sessions. Participants agreed on new strategic orientations for OBIS’s next phase. The revised Vision, Mission, Strategic Objectives, and the 2026–2027 Workplan directly translate this new strategy into defined activities.
 
 The full report of the 13th session of the OBIS Steering Group is accessible [here](https://oceanexpert.org/document/37512).
