@@ -15,7 +15,6 @@ layout: default
     left: 0;
     right: 0;
     bottom: 0;
-    pointer-events: none;
     display: flex;
     align-items: center;
     justify-content: center;
