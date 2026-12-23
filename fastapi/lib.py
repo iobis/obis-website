@@ -38,6 +38,28 @@ def process_contacts(contacts):
     return list(unique_contacts.values())
 
 
+async def get_report(report_type: str, filters: dict):
+    params = urllib.parse.urlencode({"type": report_type, **filters})
+    api_url = f"https://api.obis.org/reports?{params}"
+    try:
+        return (await api_get(api_url))["content"]
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code != 404:
+            print(e)
+        return None
+    except Exception as e:
+        print(e)
+        return None
+
+
+async def get_metrics(filters: dict):
+    metrics = await get_report("metrics", filters)
+    if metrics is not None and isinstance(metrics.get("higher_level"), str):
+        # the templates expect a list of rank names
+        metrics["higher_level"] = [metrics["higher_level"]]
+    return metrics
+
+
 async def get_quality_statistics(filters: dict):
     params = urllib.parse.urlencode(filters)
     api_url = f"https://api.obis.org/statistics/qc?{params}"

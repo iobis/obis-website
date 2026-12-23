@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Request, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from jinja2 import Environment, FileSystemLoader
 import asyncio
-from lib import api_get, get_quality_statistics, get_statistics, process_contacts
+from datetime import datetime
+from lib import api_get, get_metrics, get_quality_statistics, get_statistics, process_contacts
 
 router = APIRouter()
 
@@ -32,9 +33,16 @@ def filter_node_contacts(contacts, node_id: str):
     return filtered
 
 
-@router.get("/{node_id}", response_class=HTMLResponse)
-async def node_page(request: Request, node_id: str):
+def datetimeformat(value, format="%B %d, %Y at %H:%M"):
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return value.strftime(format)
 
+
+templates.filters["datetimeformat"] = datetimeformat
+
+
+async def get_node(node_id: str):
     api_url = f"https://api.obis.org/node/{node_id}"
     try:
         response_json = await api_get(api_url)
@@ -43,6 +51,53 @@ async def node_page(request: Request, node_id: str):
         node["clean_contacts"] = process_contacts(node["contacts"])
     except Exception as e:
         print(e)
+        return None
+    return node
+
+
+@router.get("/{node_id}/metrics", response_class=JSONResponse)
+async def node_metrics(node_id: str):
+    metrics = await get_metrics({"nodeid": node_id})
+    if metrics is None:
+        raise HTTPException(status_code=404, detail="Metrics not found")
+    return metrics
+
+
+@router.get("/{node_id}/report", response_class=HTMLResponse)
+async def node_report(node_id: str):
+
+    node = await get_node(node_id)
+    if node is None:
+        raise HTTPException(status_code=404, detail="Node not found")
+
+    statistics, quality_statistics = await asyncio.gather(
+        get_statistics({
+            "nodeid": node_id,
+            "dropped": "include",
+            "absence": "include"
+        }),
+        get_quality_statistics({
+            "nodeid": node_id,
+            "dropped": "include",
+            "absence": "include"
+        }),
+    )
+
+    html = templates.get_template("node_report.html").render(
+        node=node,
+        statistics=statistics,
+        quality_statistics=quality_statistics,
+        generated_at=datetime.utcnow()
+    )
+
+    return HTMLResponse(html)
+
+
+@router.get("/{node_id}", response_class=HTMLResponse)
+async def node_page(request: Request, node_id: str):
+
+    node = await get_node(node_id)
+    if node is None:
         raise HTTPException(status_code=404, detail="Node not found")
 
     statistics, quality_statistics = await asyncio.gather(

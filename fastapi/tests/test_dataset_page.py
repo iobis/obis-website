@@ -9,8 +9,8 @@ from fastapi import FastAPI
 import dataset as dataset_mod
 
 DATASET_ID = "test-dataset-id"
-CHARTS = ['id="m"', 'id="timeplot"', 'id="sunburst"', 'id="taxa"']
-CHART_SCRIPTS = ["renderMap(", "renderTimeplot(", "renderSunburst(", "renderTaxonTable("]
+CHARTS = ['id="m"', 'id="by-year"', 'id="sunburst"', 'id="taxa"']
+CHART_SCRIPTS = ["renderMap(", '/metrics")', "renderSunburst(", "renderTaxonTable("]
 OCCURRENCE_PARTS = ["total submitted occurrences", 'id="quality"', 'id="quality-tab"', "Open in mapper"]
 LABEL = ">Metadata only</span>"
 VOID_TAGS = {"br", "hr", "img", "input", "link", "meta"}
@@ -52,6 +52,7 @@ async def _get_page(monkeypatch, dataset, records=0):
         "get_quality_statistics": AsyncMock(return_value={"fields": {}, "flags": {}}),
         "get_dataset_variables": AsyncMock(return_value=[]),
         "get_alternate_identifiers": AsyncMock(return_value=[]),
+        "get_insights": AsyncMock(return_value=None),
     }
     for name, mock in calls.items():
         monkeypatch.setattr(dataset_mod, name, mock)
@@ -71,9 +72,9 @@ async def test_metadata_only_dataset_is_labelled_and_has_no_empty_sections(monke
     assert "published as metadata only" in page
     for part in CHARTS + CHART_SCRIPTS + OCCURRENCE_PARTS + ['id="myTab"']:
         assert part not in page
-    for part in ["An abstract", "A citation", "Open in GBIF"]:
+    for part in ["An abstract", "A citation", "https://www.gbif.org/dataset/gbif-id"]:
         assert part in page
-    for name in ("get_statistics", "get_quality_statistics", "get_dataset_variables"):
+    for name in ("get_statistics", "get_quality_statistics", "get_dataset_variables", "get_insights"):
         calls[name].assert_not_called()
 
 

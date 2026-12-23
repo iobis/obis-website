@@ -1,19 +1,48 @@
 from fastapi import APIRouter, Request, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from jinja2 import Environment, FileSystemLoader
 import asyncio
 import re
+import markdown
 from datetime import datetime
 from urllib.parse import urlsplit
 from lib import (
     api_get,
     get_statistics,
     get_quality_statistics,
+    get_report,
+    get_metrics,
     render_jsonld,
     get_dataset_variables,
     process_contacts,
 )
+
+# same IUCN Red List palette as renderRedListBadge() in assets/script.js — keep in sync
+REDLIST_COLORS = {
+    "Extinct": ("#000000", "#fff"),
+    "Extinct in the Wild": ("#880000", "#fff"),
+    "Critically Endangered": ("#d1001c", "#fff"),
+    "Endangered": ("#e67e22", "#fff"),
+    "Vulnerable": ("#f7b731", "#222"),
+    "Near Threatened": ("#3fa535", "#fff"),
+    "Least Concern": ("#1e90a2", "#fff"),
+    "Data Deficient": ("#aaaaaa", "#fff"),
+    "Not Evaluated": ("#cccccc", "#222"),
+}
+
+# longest phrase first, so "Critically Endangered" matches before "Endangered" alone
+_REDLIST_PATTERN = re.compile(
+    r"\b(" + "|".join(re.escape(term) for term in sorted(REDLIST_COLORS, key=len, reverse=True)) + r")\b"
+)
+
+
+def highlight_redlist_terms(html: str):
+    def replace(match):
+        term = match.group(1)
+        background, color = REDLIST_COLORS[term]
+        return f'<span class="badge" style="background-color: {background}; color: {color}; font-weight: 600;">{term}</span>'
+    return _REDLIST_PATTERN.sub(replace, html)
 
 
 router = APIRouter()
@@ -39,6 +68,50 @@ async def get_metadata(dataset_id: str):
         print(e)
         return None
     return dataset
+
+
+def render_inline_markdown(text: str):
+    html = markdown.markdown(text)
+    if html.startswith("<p>") and html.endswith("</p>"):
+        html = html[len("<p>"):-len("</p>")]
+    return html
+
+
+# every highlight renders as a stat tile (big number + caption). One that
+# opens with a count ("16 species ...") uses that as the number and the rest
+# of the sentence as the caption. One that doesn't (e.g. "The most frequently
+# recorded taxon is... with 6,883 records.") uses the first number found in
+# the rendered, tag-stripped text instead (searching raw markdown would catch
+# digits inside link URLs, e.g. a taxon ID or dataset UUID), and keeps the
+# full sentence as the caption so the grammar around that number stays intact.
+_LEADING_NUMBER_PATTERN = re.compile(r"^([\d,]+)\s+(.*)$")
+_ANY_NUMBER_PATTERN = re.compile(r"[\d][\d,]*")
+_TAG_PATTERN = re.compile(r"<[^>]+>")
+
+
+def split_highlight(text: str):
+    match = _LEADING_NUMBER_PATTERN.match(text)
+    if match:
+        return match.group(1), match.group(2)
+    visible_text = _TAG_PATTERN.sub("", render_inline_markdown(text))
+    any_number = _ANY_NUMBER_PATTERN.search(visible_text)
+    return (any_number.group(0) if any_number else None), text
+
+
+async def get_insights(dataset_id: str):
+    insights = await get_report("insights", {"datasetid": dataset_id})
+    if insights is None:
+        return None
+    try:
+        insights["description_html"] = highlight_redlist_terms(markdown.markdown(insights["description"]))
+        for highlight in insights.get("highlights", []):
+            number, caption_text = split_highlight(highlight["text"])
+            highlight["number"] = number
+            highlight["caption_html"] = highlight_redlist_terms(render_inline_markdown(caption_text))
+    except Exception as e:
+        print(e)
+        return None
+    return insights
 
 
 def alternate_identifiers_from_eml(eml):
@@ -180,6 +253,44 @@ async def get_occurrence_summaries(dataset_id: str):
     )
 
 
+@router.get("/{dataset_id}/metrics", response_class=JSONResponse)
+async def dataset_metrics(dataset_id: str):
+    metrics = await get_metrics({"datasetid": dataset_id})
+    if metrics is None:
+        raise HTTPException(status_code=404, detail="Metrics not found")
+    return metrics
+
+
+@router.get("/{dataset_id}/report", response_class=HTMLResponse)
+async def dataset_report(dataset_id: str):
+
+    dataset = await get_metadata(dataset_id)
+    if dataset is None:
+        raise HTTPException(status_code=404, detail="Dataset not found")
+
+    statistics, quality_statistics, insights = await asyncio.gather(
+        get_statistics({
+            "datasetid": dataset_id
+        }),
+        get_quality_statistics({
+            "datasetid": dataset_id,
+            "dropped": "include",
+            "absence": "include"
+        }),
+        get_insights(dataset_id),
+    )
+
+    html = templates.get_template("dataset_report.html").render(
+        dataset=dataset,
+        statistics=statistics,
+        quality_statistics=quality_statistics,
+        insights=insights,
+        generated_at=datetime.utcnow()
+    )
+
+    return HTMLResponse(html)
+
+
 @router.get("/{dataset_id}", response_class=HTMLResponse)
 async def dataset_page(request: Request, dataset_id: str):
 
@@ -211,12 +322,13 @@ async def dataset_page(request: Request, dataset_id: str):
     metadata_only = dataset.get("metadata_only") is True
 
     if metadata_only:
-        statistics = quality_statistics = variables = None
+        statistics = quality_statistics = variables = insights = None
         alternate_identifiers = await get_alternate_identifiers(dataset_id)
     else:
-        (statistics, quality_statistics, variables), alternate_identifiers = await asyncio.gather(
+        (statistics, quality_statistics, variables), alternate_identifiers, insights = await asyncio.gather(
             get_occurrence_summaries(dataset_id),
             get_alternate_identifiers(dataset_id),
+            get_insights(dataset_id),
         )
 
     alternate_identifiers = [
@@ -237,7 +349,8 @@ async def dataset_page(request: Request, dataset_id: str):
         statistics=statistics,
         quality_statistics=quality_statistics,
         jsonld=jsonld,
-        alternate_identifiers=alternate_identifiers
+        alternate_identifiers=alternate_identifiers,
+        insights=insights
     )
 
     return shell_templates.TemplateResponse(
