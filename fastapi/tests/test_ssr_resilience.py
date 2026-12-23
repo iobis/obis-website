@@ -220,6 +220,24 @@ async def test_visible_alternate_identifiers_drops_obis_page():
     assert kept == ["https://doi.org/10.17031/1629"]
 
 
+async def test_visible_alternate_identifiers_drops_gbif_uuid():
+    gbif_uuid = "2ab0bdac-1a6f-42c5-896f-3ffe0b6fcc98"
+    kept = dataset_mod.visible_alternate_identifiers(
+        [
+            gbif_uuid.upper(),
+            f"https://www.gbif.org/dataset/{gbif_uuid}",
+            f"http://gbif.org/dataset/{gbif_uuid}/",
+            "a24166fe-8c4b-4cf6-8653-646742dcf1b6",
+            "https://doi.org/10.17031/1629",
+        ],
+        {"id": "b88cb412-8e59-4bbb-9c87-f1dbcc67c7f1", "gbif_uuid": gbif_uuid},
+    )
+    assert kept == [
+        "a24166fe-8c4b-4cf6-8653-646742dcf1b6",
+        "https://doi.org/10.17031/1629",
+    ]
+
+
 async def test_display_identifier_normalizes_dois():
     assert dataset_mod.display_identifier("10.17031/knulux") == {
         "text": "https://doi.org/10.17031/knulux",

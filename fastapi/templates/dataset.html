@@ -3,6 +3,10 @@
 
 {{ jsonld }}
 
+{% set has_mof = dataset.statistics and dataset.statistics.MeasurementOrFact %}
+{% set has_dna = dataset.statistics and dataset.statistics.DNADerivedData %}
+{% set show_charts = has_occurrences and dataset.core != "taxon" %}
+
 <section class="section-dense pb-0">
     <div class="container">
         
@@ -21,23 +25,31 @@
             {% if dataset.core == "taxon" %}
             <span class="badge tag tag-taxon">Checklist</span>
             {% endif %}
+            {% if metadata_only %}
+            <span class="badge tag tag-metadata-only">Metadata only</span>
+            {% endif %}
+            {% if has_occurrences %}
             <a href="https://mapper.obis.org?datasetid={{ dataset.id }}" class="badge badge-mapper" target="blank">Open in mapper</a>
-            {% if dataset.gbif_uuid %}
-            <a href="https://www.gbif.org/dataset/{{ dataset.gbif_uuid }}" class="badge badge-mapper" target="blank">Open in GBIF</a>
             {% endif %}
             {# <a href="/explore?datasetid={{ dataset.id }}" class="badge badge-mapper" target="blank">Explore occurrences</a> #}
         </p>
         {% if dataset.disable_extensions and "http://rs.iobis.org/obis/terms/ExtendedMeasurementOrFact" in dataset.disable_extensions %}
         <p class="mb-0 p-3 rounded" style="background-color: var(--light-grey);" role="note"><strong>Note:</strong> The ExtendedMeasurementOrFact extension for this dataset is not indexed in OBIS, but extension records are available from <a href="{{ dataset.url }}" target="_blank">IPT</a>.</p>
         {% endif %}
+        {% if metadata_only %}
+        <p class="mb-0 p-3 rounded" style="background-color: var(--light-grey);" role="note"><strong>Note:</strong> This dataset is published as metadata only. No occurrence records are available in OBIS.</p>
+        {% endif %}
         <div class="mt-5 mb-3">
+            {% if has_occurrences or has_mof or has_dna %}
             <ul class="nav nav-tabs" id="myTab" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#home" type="button" role="tab" aria-controls="overview" aria-selected="true">Overview</button>
                 </li>
+                {% if has_occurrences %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="quality-tab" data-bs-toggle="tab" data-bs-target="#quality" type="button" role="tab" aria-controls="profile" aria-selected="false">Data quality</button>
                 </li>
+                {% endif %}
                 {% if dataset.statistics and dataset.statistics.MeasurementOrFact %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="mof-tab" data-bs-toggle="tab" data-bs-target="#mof" type="button" role="tab" aria-controls="profile" aria-selected="false">Measurement types</button>
@@ -49,6 +61,7 @@
                 </li>
                 {% endif %}
             </ul>
+            {% endif %}
         </div>
         
     </div>
@@ -60,7 +73,7 @@
         <div class="container mb-5">
             
             <div class="row">
-                <div class="col col-md-9">
+                <div class="col{% if has_occurrences %} col-md-9{% endif %}">
                     {% if dataset.abstract %}
                     <p>{{ dataset.abstract }}</p>
                     {% endif %}
@@ -94,17 +107,27 @@
                         </div>
                         {% endif %}
 
-                        {% if dataset.url %}
+                        {% if has_occurrences or dataset.url or dataset.archive or dataset.gbif_uuid %}
                         <div class="row mb-2">
-                            <div class="col-md-2"><b>URL</b></div>
-                            <div class="col-md-10 text-break"><a href="{{ dataset.url }}" target="_blank">{{ dataset.url }}</a></div>
-                        </div>
-                        {% endif %}
-
-                        {% if dataset.archive %}
-                        <div class="row mb-2">
-                            <div class="col-md-2"><b>Archive</b></div>
-                            <div class="col-md-10 text-break"><a href="{{ dataset.archive }}" target="_blank">{{ dataset.archive }}</a></div>
+                            <div class="col-md-2"><b>Data access</b></div>
+                            <div class="col-md-10 text-break">
+                                {% if has_occurrences %}
+                                <div class="mb-2"><a href="https://mapper.obis.org?datasetid={{ dataset.id }}" class="badge badge-mapper ms-0" target="_blank">Open in mapper</a></div>
+                                {% endif %}
+                                {% if dataset.url or dataset.archive or dataset.gbif_uuid %}
+                                <div style="display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1rem;">
+                                {% if dataset.url %}
+                                <div>Source</div><div><a href="{{ dataset.url }}" target="_blank">{{ dataset.url }}</a></div>
+                                {% endif %}
+                                {% if dataset.archive %}
+                                <div>Archive</div><div><a href="{{ dataset.archive }}" target="_blank">{{ dataset.archive }}</a></div>
+                                {% endif %}
+                                {% if dataset.gbif_uuid %}
+                                <div>GBIF</div><div><a href="https://www.gbif.org/dataset/{{ dataset.gbif_uuid }}" target="_blank">https://www.gbif.org/dataset/{{ dataset.gbif_uuid }}</a></div>
+                                {% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
                         </div>
                         {% endif %}
 
@@ -144,6 +167,7 @@
                     {% endif %}
                         
                     </div>
+                    {% if has_occurrences %}
                     <div class="col col-md-3 mb-2">
                         <div class="d-flex flex-row flex-md-column gap-3 justify-content-center justify-content-md-end">
                             <div class="text-center text-md-end">
@@ -182,9 +206,10 @@
                             {% endif %}
                         </div>
                     </div>
+                    {% endif %}
                 </div>
                 
-                {% if dataset.core != "taxon" %}
+                {% if show_charts %}
                 <div class="row">
                     <div id="m"></div>
                 </div>
@@ -201,7 +226,7 @@
                 
             </div>
             
-            {% if dataset.core != "taxon" %}
+            {% if show_charts %}
             <section class="section-dense section-dark">
                 <div class="container">
                     <div class="row">
@@ -216,6 +241,7 @@
             
         </div>
         
+        {% if has_occurrences %}
         <div class="tab-pane" id="quality" role="tabpanel" aria-labelledby="quality-tab">
             
             <div class="container mb-5">
@@ -309,6 +335,8 @@
             
         </div>
         
+        {% endif %}
+        
         <div class="tab-pane" id="mof" role="tabpanel" aria-labelledby="mof-tab">
             <div class="container mb-5">
                 <h3>Measurement types</h3>
@@ -325,10 +353,12 @@
     </div>
     
     <script>
+        {% if show_charts %}
         renderSunburst("sunburst", { datasetid: "{{ dataset.id }}" });
         renderMap("m", { datasetid: "{{ dataset.id }}", dropped: "include", absence: "include" })
         renderTaxonTable("taxa", "/checklist", { datasetid: "{{ dataset.id }}" })
         renderTimeplot("timeplot", { datasetid: "{{ dataset.id }}" })
+        {% endif %}
         {% if dataset.statistics and dataset.statistics.MeasurementOrFact %}
         renderMeasurementTypes("mofs", { datasetid: "{{ dataset.id }}" })
         {% endif %}

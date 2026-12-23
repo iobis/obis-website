@@ -449,11 +449,12 @@ function renderTable(element, results, totalResults, skip, pageSize, renderItem,
 }
 
 function renderDatasetItem(item) {
-    const recordCount = item.records || (item.statistics && item.statistics.Occurrence);
+    const recordCount = item.records || (item.statistics && item.statistics.Occurrence) || 0;
+    const label = item.metadata_only ? "Metadata only" : `${recordCount.toLocaleString("en-US")} records`;
     return `
         <div class="d-flex align-items-center gap-2">
             <a href="/dataset/${item.id}"><strong>${item.title}</strong></a>
-            <span class="badge bg-light text-dark">${recordCount.toLocaleString("en-US")} records</span>
+            <span class="badge bg-light text-dark">${label}</span>
         </div>
         <p>${item.url}</p>
     `;

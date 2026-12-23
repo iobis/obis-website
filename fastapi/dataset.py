@@ -83,13 +83,31 @@ def is_obis_dataset_page(identifier, dataset_id):
     return parts.path.rstrip("/").lower() == f"/dataset/{dataset_id}".lower()
 
 
+def is_gbif_dataset_identifier(identifier, gbif_uuid):
+    """True for the dataset's GBIF UUID, bare or as a gbif.org dataset page URL."""
+    if not isinstance(identifier, str) or not isinstance(gbif_uuid, str) or not gbif_uuid:
+        return False
+    value = identifier.strip()
+    if value.lower() == gbif_uuid.lower():
+        return True
+    parts = urlsplit(value)
+    if parts.scheme not in ("http", "https"):
+        return False
+    host = parts.netloc.lower().removeprefix("www.")
+    if host != "gbif.org":
+        return False
+    return parts.path.rstrip("/").lower() == f"/dataset/{gbif_uuid}".lower()
+
+
 def visible_alternate_identifiers(identifiers, dataset):
     dataset_url = dataset.get("url")
     dataset_id = dataset.get("id")
+    gbif_uuid = dataset.get("gbif_uuid")
     return [
         identifier for identifier in identifiers
         if not same_resource_url(identifier, dataset_url)
         and not is_obis_dataset_page(identifier, dataset_id)
+        and not is_gbif_dataset_identifier(identifier, gbif_uuid)
     ]
 
 
@@ -135,6 +153,33 @@ async def get_blacklist(dataset_id: str):
         return None
 
 
+def has_occurrences(dataset, statistics):
+    """True when the dataset page has occurrences to show."""
+    submitted = (dataset.get("statistics") or {}).get("Occurrence")
+    accepted = (statistics or {}).get("records")
+    return bool(submitted or accepted)
+
+
+async def get_occurrence_summaries(dataset_id: str):
+    """Statistics, quality statistics and variables, fetched in parallel."""
+    return await asyncio.gather(
+        get_statistics({
+            "datasetid": dataset_id
+        }),
+        get_quality_statistics({
+            "datasetid": dataset_id,
+            "dropped": "include",
+            "absence": "include"
+        }),
+        get_dataset_variables({
+            "datasetid": dataset_id,
+            "dropped": "include",
+            "absence": "include",
+            "event": "include"
+        }),
+    )
+
+
 @router.get("/{dataset_id}", response_class=HTMLResponse)
 async def dataset_page(request: Request, dataset_id: str):
 
@@ -160,25 +205,19 @@ async def dataset_page(request: Request, dataset_id: str):
             }
         )
 
-    # statistics, quality statistics, variables (parallel)
+    # Only the API can tell that a dataset is metadata only. Do not derive it from
+    # missing occurrences, that can also be an event dataset or a failed load.
 
-    statistics, quality_statistics, variables, alternate_identifiers = await asyncio.gather(
-        get_statistics({
-            "datasetid": dataset_id
-        }),
-        get_quality_statistics({
-            "datasetid": dataset_id,
-            "dropped": "include",
-            "absence": "include"
-        }),
-        get_dataset_variables({
-            "datasetid": dataset_id,
-            "dropped": "include",
-            "absence": "include",
-            "event": "include"
-        }),
-        get_alternate_identifiers(dataset_id),
-    )
+    metadata_only = dataset.get("metadata_only") is True
+
+    if metadata_only:
+        statistics = quality_statistics = variables = None
+        alternate_identifiers = await get_alternate_identifiers(dataset_id)
+    else:
+        (statistics, quality_statistics, variables), alternate_identifiers = await asyncio.gather(
+            get_occurrence_summaries(dataset_id),
+            get_alternate_identifiers(dataset_id),
+        )
 
     alternate_identifiers = [
         display_identifier(identifier)
@@ -193,6 +232,8 @@ async def dataset_page(request: Request, dataset_id: str):
 
     dataset_block = templates.get_template("dataset.html").render(
         dataset=dataset,
+        metadata_only=metadata_only,
+        has_occurrences=not metadata_only and has_occurrences(dataset, statistics),
         statistics=statistics,
         quality_statistics=quality_statistics,
         jsonld=jsonld,

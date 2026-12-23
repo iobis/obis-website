@@ -118,16 +118,16 @@ document.addEventListener("DOMContentLoaded", function () {
       .replace(/>/g, "&gt;");
   }
 
-  function formatDateTime(value) {
+  function timeAgo(value) {
     if (!value) return "";
-    const str = String(value);
-    const match = str.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
-    if (match) {
-      const datePart = match[1];
-      const timePart = match[2];
-      return datePart + " " + timePart;
-    }
-    return str;
+    const date = new Date(value);
+    if (isNaN(date)) return escapeText(value);
+    const seconds = Math.max(0, (Date.now() - date) / 1000);
+    const [unit, size] = [["day", 86400], ["hour", 3600], ["minute", 60]]
+      .find(([, s]) => seconds >= s) || ["second", 1];
+    const text = new Intl.RelativeTimeFormat("en").format(-Math.floor(seconds / size), unit);
+    const exact = date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "long" });
+    return `<time datetime="${escapeAttr(value)}" title="${escapeAttr(exact)}">${text}</time>`;
   }
 
   function formatSize(value) {
@@ -167,8 +167,8 @@ document.addEventListener("DOMContentLoaded", function () {
           <td>${queryBadge}</td>
           <td>${escapeText(datasetId)}</td>
           <td style="white-space: nowrap; text-align: right;">${escapeText(sizeText)}</td>
-          <td style="white-space: nowrap;">${escapeText(formatDateTime(task.created_at))}</td>
-          <td style="white-space: nowrap;">${escapeText(formatDateTime(task.locked_at))}</td>
+          <td style="white-space: nowrap;">${timeAgo(task.created_at)}</td>
+          <td style="white-space: nowrap;">${timeAgo(task.locked_at)}</td>
         </tr>
       `;
     }).join("");
@@ -184,8 +184,8 @@ document.addEventListener("DOMContentLoaded", function () {
               <th scope="col">Query</th>
               <th scope="col">Dataset ID</th>
               <th scope="col" style="white-space: nowrap; text-align: right;">Size</th>
-              <th scope="col" style="white-space: nowrap;">Created at</th>
-              <th scope="col" style="white-space: nowrap;">Started at</th>
+              <th scope="col" style="white-space: nowrap;">Created</th>
+              <th scope="col" style="white-space: nowrap;">Started</th>
             </tr>
           </thead>
           <tbody>
@@ -301,7 +301,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       return `
         <tr>
-          <td style="white-space: nowrap;">${escapeText(formatDateTime(d.published))}</td>
+          <td style="white-space: nowrap;">${timeAgo(d.published)}</td>
           <td style="white-space: nowrap;">${nodesCell}</td>
           <td>${titleCell}</td>
         </tr>

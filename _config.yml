@@ -84,6 +84,8 @@ menu:
     subitems:
     - title: "Core activities"
       url: "/whatwedo/core-activities"
+#    - title: "BBNJ-relevant activities"
+#      url: "whatwedo/obis-and-bbnj"
 #    - title: "Use cases"
 #      url: "/usecases"
     - title: "Projects"
@@ -147,7 +149,7 @@ menu:
     - title: "OBIS courses on OTGA"
       url: "https://classroom.oceanteacher.org/tag/index.php?tc=3&tag=ioc_programme%3A%3Aobis"
       target: "_blank"
-    - title: "DNA derived data publishing"
+    - title: "DNA-derived data publishing"
       url: "https://manual.obis.org/dna_data.html"
       target: "_blank"
     - title: "OBIS YouTube"
