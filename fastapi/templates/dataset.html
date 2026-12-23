@@ -222,14 +222,14 @@
 
                 <h3 class="mt-5">Taxonomic composition</h3>
                 <div class="row align-items-start">
-                    <div class="col-12 col-md-6">
+                    <div class="col-12 col-md-6" data-metrics>
                         <p class="text-muted">Share of records by the most specific taxonomic level they are identified to.</p>
                         <h5>Identification completeness</h5>
                         <div id="completeness" class="mb-5"></div>
                         <h5>Depth coverage</h5>
                         <div id="depth-coverage"></div>
                     </div>
-                    <div class="col-12 col-md-6">
+                    <div class="col-12 col-md">
                         <div id="sunburst" style="height: 600px;"></div>
                     </div>
                 </div>
@@ -239,24 +239,24 @@
                     <p class="text-muted">Distribution of records from this dataset by year and month, both considering the date from the record, not publishing date.</p>
                 </div>
                 <div class="row align-items-center">
-                    <div class="col-12 col-md-6">
+                    <div class="col-12 col-md">
                         <h5>Records by year</h5>
                         <div id="by-year"></div>
                     </div>
-                    <div class="col-12 col-md-6">
+                    <div class="col-12 col-md-6" data-metrics>
                         <h5>Records by month</h5>
                         <div id="by-month"></div>
                     </div>
                 </div>
 
-                <div class="row mt-5">
+                <div class="row mt-5" data-metrics>
                     <div class="col-12">
                         <h5>Cumulative species recorded</h5>
                         <div id="cum-species"></div>
                     </div>
                 </div>
 
-                <div class="row mt-5">
+                <div class="row mt-5" data-metrics>
                     <div class="col-12">
                         <h5 id="cum-species-groups-title">Cumulative species by group</h5>
                         <div id="cum-species-groups"></div>
@@ -446,14 +446,17 @@
 
     {% if show_charts %}
     <script type="module">
-        import { BarChart, StackedHorizontal, FacetedArea, fillCumulativeGaps, validRows, showPlot } from "/assets/plots.js";
+        import { BarChart, StackedHorizontal, FacetedArea, fillCumulativeGaps, validRows, showPlot, fetchMetrics, hideMetricsBlocks } from "/assets/plots.js";
 
-        fetch("/dataset/{{ dataset.id }}/metrics")
-            .then((response) => {
-                if (!response.ok) throw new Error(`HTTP error ${response.status}`);
-                return response.json();
-            })
+        fetchMetrics("/dataset/{{ dataset.id }}/metrics")
             .then((metrics) => {
+                if (!metrics) {
+                    hideMetricsBlocks();
+                    // no report: keep a records-by-year chart, from the live statistics
+                    renderTimeplot("by-year", { datasetid: "{{ dataset.id }}" });
+                    return;
+                }
+
                 StackedHorizontal("completeness", {
                     x: metrics.taxon_level.map((d) => d.total_perc),
                     y: metrics.taxon_level.map(() => ""),

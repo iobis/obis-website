@@ -51,7 +51,7 @@
   </div>
 </section>
 
-<section class="section-dense">
+<section class="section-dense" data-metrics>
   <div class="container">
     <h3>Taxonomic composition</h3>
     <div class="row align-items-start">
@@ -120,14 +120,15 @@ renderTaxonTable("taxa", "/checklist", { areaid: "{{ area.id }}" })
 </script>
 
 <script type="module">
-    import { BarChart, StackedHorizontal, FacetedArea, fillCumulativeGaps, validRows, showPlot } from "/assets/plots.js";
+    import { BarChart, StackedHorizontal, FacetedArea, fillCumulativeGaps, validRows, showPlot, fetchMetrics, hideMetricsBlocks } from "/assets/plots.js";
 
-    fetch("/area/{{ area.id }}/metrics")
-        .then((response) => {
-            if (!response.ok) throw new Error(`HTTP error ${response.status}`);
-            return response.json();
-        })
+    fetchMetrics("/area/{{ area.id }}/metrics")
         .then((metrics) => {
+            if (!metrics) {
+                hideMetricsBlocks();
+                return;
+            }
+
             StackedHorizontal("completeness", {
                 x: metrics.taxon_level.map((d) => d.total_perc),
                 y: metrics.taxon_level.map(() => ""),
