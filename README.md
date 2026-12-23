@@ -32,6 +32,25 @@ This repository has two deployment targets:
 3. Review your changes on the dev site.
 4. When ready for production, open a pull request from `dev` into `master`. Once merged, the production site will update automatically (`Deploy to server (PROD)`).
 
+### Status banner (outages / notices)
+
+Nginx can inject a site-wide banner from a file on the server without rebuilding the site. The file is mounted from `runtime/` into the nginx container.
+
+- **Show a banner** (on the server host):
+
+  ```bash
+  cp runtime/status-banner.example.inc runtime/status-banner.inc
+  # edit the message in runtime/status-banner.inc as needed
+  ```
+
+- **Hide the banner**:
+
+  ```bash
+  : > runtime/status-banner.inc
+  ```
+
+The file is raw HTML (Bootstrap `alert` markup). Empty or missing file means no banner. After the first deploy of this feature, recreate the nginx container so the `runtime` volume mount is applied (`docker compose up -d --force-recreate nginx`). Dataset/taxon pages may take up to 15 minutes to reflect a toggle because of nginx `proxy_cache`.
+
 ### Add a page
 
 Most content on this site lives in one of two places:
@@ -90,3 +109,30 @@ Jekyll collections group related content so it can be iterated over and rendered
 - **`_partnerships`** — institutional partnerships
 - **`_data_products`** — data products derived from OBIS
 - **`_sources`** — external data sources integrated with OBIS
+- **`_cg_reports`** — meeting reports for the Nodes (NCG), Data (DCG), and Product (PCG) coordination groups
+
+### Add a coordination group meeting report
+
+Add one Markdown file per meeting to `_cg_reports/`. The coordination groups page lists them automatically as pills under the matching group, grouped by year. Each file is its own page.
+
+Filename: `YYYY-MM-DD-group-number.md`, for example `_cg_reports/2026-10-01-ncg-13.md`. The date in the filename should match `date` in the front matter. Use the first day of the month when the exact day is unknown, and set `date_precision: month` so the pill and the page show the month only.
+
+```markdown
+---
+title: "NCG#13"
+date: 2026-10-01
+date_precision: month
+group: ncg
+source: https://docs.google.com/document/d/example
+---
+
+Report text in Markdown.
+```
+
+- `title`: pill label, such as `NCG#13`, `DCG#12`, or `PCG#3`.
+- `date`: meeting date, `YYYY-MM-DD`. This sets the sort order and the pill date.
+- `date_precision`: optional. Set to `month` when the day is unknown.
+- `group`: `ncg`, `dcg`, or `pcg`.
+- `source`: optional link to the original notes. The report page shows it as “The meeting notes are available here.”
+
+Leave `layout` unset. The site layout is applied from `_config.yml`. Do not put these files in `_posts`; that would publish them as news.

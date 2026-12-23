@@ -1,7 +1,16 @@
-import requests
+import httpx
 import urllib
 import json
 import re
+
+API_TIMEOUT = httpx.Timeout(10.0)
+
+
+async def api_get(url: str, **kwargs):
+    async with httpx.AsyncClient(timeout=API_TIMEOUT, follow_redirects=True) as client:
+        response = await client.get(url, **kwargs)
+        response.raise_for_status()
+        return response.json()
 
 
 def process_contacts(contacts):
@@ -29,60 +38,52 @@ def process_contacts(contacts):
     return list(unique_contacts.values())
 
 
-def get_report(report_type: str, filters: dict):
+async def get_report(report_type: str, filters: dict):
     params = urllib.parse.urlencode({"type": report_type, **filters})
     api_url = f"https://api.obis.org/reports?{params}"
     try:
-        response = requests.get(api_url)
-        if response.status_code == 404:
-            return None
-        response.raise_for_status()
-        return response.json()["content"]
+        return (await api_get(api_url))["content"]
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code != 404:
+            print(e)
+        return None
     except Exception as e:
         print(e)
         return None
 
 
-def get_metrics(filters: dict):
-    metrics = get_report("metrics", filters)
+async def get_metrics(filters: dict):
+    metrics = await get_report("metrics", filters)
     if metrics is not None and isinstance(metrics.get("higher_level"), str):
         # the templates expect a list of rank names
         metrics["higher_level"] = [metrics["higher_level"]]
     return metrics
 
 
-def get_quality_statistics(filters: dict):
+async def get_quality_statistics(filters: dict):
     params = urllib.parse.urlencode(filters)
     api_url = f"https://api.obis.org/statistics/qc?{params}"
     try:
-        response = requests.get(api_url)
-        response.raise_for_status()
-        result = response.json()
-        return result
+        return await api_get(api_url)
     except Exception as e:
         print(e)
 
 
-def get_dataset_variables(filters: dict):
+async def get_dataset_variables(filters: dict):
     params = urllib.parse.urlencode(filters)
-    api_url = f"https://api.obis.org/facet?size=10&facets=measurementTypeCombination&{params}";
+    api_url = f"https://api.obis.org/facet?size=10&facets=measurementTypeCombination&{params}"
     try:
-        response = requests.get(api_url)
-        response.raise_for_status()
-        result = response.json()
+        result = await api_get(api_url)
         return result["results"]["measurementTypeCombination"]
     except Exception as e:
         print(e)
 
 
-def get_statistics(filters: dict):
+async def get_statistics(filters: dict):
     params = urllib.parse.urlencode(filters)
     api_url = f"https://api.obis.org/statistics?{params}"
     try:
-        response = requests.get(api_url)
-        response.raise_for_status()
-        result = response.json()
-        return result
+        return await api_get(api_url)
     except Exception as e:
         print(e)
 
@@ -198,11 +199,11 @@ def render_jsonld(dataset, statistics=None, variables=None):
                 for institute in institutes:
                     if "oceanexpert_id" in institute:
                         provider = {
-                            "@id": f"https://oceanexpert.org/institution/{institute['oceanexpert_id']}",
+                            "@id": f"https://oceanexpert.org/institute/{institute['oceanexpert_id']}",
                             "@type": "Organization",
                             "legalName": institute.get("name"),
                             "name": institute.get("name"),
-                            "url": f"https://oceanexpert.org/institution/{institute['oceanexpert_id']}"
+                            "url": f"https://oceanexpert.org/institute/{institute['oceanexpert_id']}"
                         }
                         providers.append(provider)
                 

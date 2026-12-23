@@ -7,7 +7,7 @@
         <h1>{{ node.name }}</h1>
         <p>
             <a href="https://mapper.obis.org?nodeid={{ node.id }}" class="badge badge-mapper" target="blank">Open in mapper</a>
-            <a href="/explore?nodeid={{ node.id }}" class="badge badge-mapper" target="blank">Explore occurrences</a>
+            {# <a href="/explore?nodeid={{ node.id }}" class="badge badge-mapper" target="blank">Explore occurrences</a> #}
             <a href="/node/{{ node.id }}/report" class="badge badge-mapper" target="blank">Generate report</a>
         </p>
         
@@ -278,7 +278,7 @@
 <script>
     renderSunburst("sunburst", { nodeid: "{{ node.id }}" });
     renderDatasetTable("datasets", { nodeid: "{{ node.id }}" });
-    renderMap("m", { nodeid: "{{ node.id }}" })
+    renderMap("m", { nodeid: "{{ node.id }}", dropped: "include", absence: "include" })
 </script>
 
 <script type="module">

@@ -2,29 +2,88 @@
 layout: default
 ---
 
-<section class="section-highlight pt-6 pb-5">
+<style>
+  .hero-band {
+    height: 300px;
+    width: 100%;
+    position: relative;
+    background-color: #ffffff;
+  }
+  .map-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    padding-bottom: 60px;
+  }
+  .map-overlay-text {
+    color: #000000;
+    font-size: 2rem;
+    text-align: left;
+    line-height: 1.15;
+  }
+  .message {
+    background-color: rgba(255, 255, 255, 0.8);
+    padding: 0;
+  }
+  @media (min-width: 768px) {
+    .map-overlay-text {
+      font-size: 3rem;
+    }
+  }
+  .section-search {
+    background-color: #ffffff;
+    padding-top: 0;
+    padding-bottom: 4rem;
+    margin-top: -2rem;
+    position: relative;
+    z-index: 2;
+  }
+  .section-search h2 {
+    margin-bottom: 1.5rem;
+  }
+</style>
+
+<div style="position: relative;">
+  <div class="hero-band"></div>
+  <div class="map-overlay">
+    <div class="map-overlay-text container">
+      <span class="message">Open access to FAIR, reliable, and traceable<br/>marine biodiversity data</span>
+    </div>
+  </div>
+</div>
+
+<section class="section-search">
   <div class="container">
-  {% include search_form.html centered=true %}
+    <h2>Search our data</h2>
+    {% include search_form.html %}
   </div>
 </section>
 
-<section class="section-highlight pt-0">
+{% include featured_product.html %}
+
+<section class="section-light">
   <div class="container">
     <h2>Featured news and stories</h2>
     {% assign filtered_posts = site.posts | sort: 'date' | reverse %}
-    {% include post_cards.html filtered_posts=filtered_posts limit=6 %}
+    {% include post_cards.html filtered_posts=filtered_posts limit=3 %}
     <p style="text-align: center; margin-top: 2.5rem; font-size: 1.53rem;"><a href="/news" class="usecase-read-more"><strong>Read more news ›</strong></a></p>
   </div>
 </section>
 
-<section class="section-light">
+<section class="section-highlight">
   <div class="container">
     <h2>Recent datasets</h2>
     <div id="datasets" class="row row-cols-1 row-cols-md-3 g-4"></div>
   </div>
 </section>
 
-<section class="section-highlight">
+<section class="section-light">
   <div class="container">
 
     <div class="row align-items-center">
@@ -141,7 +200,7 @@ async function loadRecentDatasets() {
         : '';
 
       card.innerHTML = `
-      <div class="card h-100" style="transition: background-color 0.2s ease; cursor: pointer;" onmouseover="this.style.backgroundColor='#eeeeee'" onmouseout="this.style.backgroundColor=''">
+      <div class="card h-100 border-0" style="transition: background-color 0.2s ease; cursor: pointer;" onmouseover="this.style.backgroundColor='#eaf2f6'" onmouseout="this.style.backgroundColor=''">
         <div class="card-body" style="display: flex; flex-direction: column;">
           <h5 class="card-title">
             <a href="/dataset/${dataset.id}">${dataset.title}</a>

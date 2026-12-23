@@ -24,6 +24,94 @@ Disallow: /
 User-agent: Bytespider
 Disallow: /
 
+# AI / LLM crawlers (honour robots.txt; Singapore HTML farm does NOT)
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ChatGPT-User
+Disallow: /
+
+User-agent: OAI-SearchBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: Claude-User
+Disallow: /
+
+User-agent: Amazonbot
+Disallow: /
+
+User-agent: PerplexityBot
+Disallow: /
+
+User-agent: Perplexity-User
+Disallow: /
+
+User-agent: cohere-ai
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: Diffbot
+Disallow: /
+
+User-agent: ImagesiftBot
+Disallow: /
+
+User-agent: omgili
+Disallow: /
+
+User-agent: omgilibot
+Disallow: /
+
+User-agent: FacebookBot
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: meta-externalfetcher
+Disallow: /
+
+User-agent: KeenableBot
+Disallow: /
+
+User-agent: Reflectionbot
+Disallow: /
+
+User-agent: ShapBot
+Disallow: /
+
+User-agent: AzureAI-SearchBot
+Disallow: /
+
+User-agent: SofyaBot
+Disallow: /
+
+User-agent: AIWebIndex
+Disallow: /
+
+User-agent: PanguBot
+Disallow: /
+
+User-agent: ExaSearchBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
 User-agent: Googlebot
 Crawl-delay: 2
 Disallow: /explore

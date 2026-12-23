@@ -9,3 +9,6 @@ Rakefile
 .env
 _cache
 .claude/
+fastapi/static
+.venv*
+.venv-ssr-test/

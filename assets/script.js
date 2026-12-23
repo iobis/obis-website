@@ -8,6 +8,10 @@ async function fetchTaxonomy(query) {
     return await response.json();
 }
 
+// Toggle between the Plotly sunburst and the custom treemap without deleting either path.
+const TAXONOMY_CHART = "sunburst"; // "sunburst" | "treemap"
+const SUNBURST_HEIGHT = 600;
+
 function convertToSunburst(taxonomyTree) {
     const { labels, parents, values } = flattenForSunburst(taxonomyTree);
     const plotlyData = [{
@@ -52,6 +56,352 @@ function flattenForSunburst(node, parent = "") {
 
     recurse(node, parent);
     return { labels, parents, values };
+}
+
+const TREEMAP_GAP = 1;
+const TREEMAP_HEADER = 20;
+const TREEMAP_MAX_PHYLA = 12;
+const TREEMAP_MAX_CLASSES = 8;
+const TREEMAP_HEIGHT = 320;
+const TREEMAP_SURFACE = "#f8fafc";
+const TREEMAP_FILL_OPACITY = 0.55;
+const TREEMAP_BASE_COLORS = ["#4e79a7", "#f28e2c", "#e15759", "#76b7b2", "#59a14f", "#edc949", "#af7aa1", "#ff9da7", "#9c755f", "#bab0ab"];
+
+function blendTreemapColor(hex, opacity = TREEMAP_FILL_OPACITY, surface = TREEMAP_SURFACE) {
+    const parse = (value) => {
+        const h = value.replace("#", "");
+        return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    };
+    const [r, g, b] = parse(hex);
+    const [sr, sg, sb] = parse(surface);
+    const mix = (c, s) => Math.round(c * opacity + s * (1 - opacity));
+    return `rgb(${mix(r, sr)}, ${mix(g, sg)}, ${mix(b, sb)})`;
+}
+
+const TREEMAP_COLORS = TREEMAP_BASE_COLORS.map((hex) => blendTreemapColor(hex));
+
+function byTreemapValue(a, b) {
+    return b.value - a.value || a.name.localeCompare(b.name);
+}
+
+function limitNodes(nodes, max) {
+    if (nodes.length <= max) return nodes;
+    const kept = nodes.slice(0, max);
+    const otherValue = nodes.slice(max).reduce((sum, item) => sum + item.value, 0);
+    if (otherValue > 0) {
+        kept.push({ name: "Other", value: otherValue, children: [{ name: "Other", value: otherValue }] });
+    }
+    return kept;
+}
+
+function limitClasses(classes) {
+    if (classes.length <= TREEMAP_MAX_CLASSES) return classes;
+    const kept = classes.slice(0, TREEMAP_MAX_CLASSES);
+    const otherValue = classes.slice(TREEMAP_MAX_CLASSES).reduce((sum, item) => sum + item.value, 0);
+    if (otherValue > 0) kept.push({ name: "Other", value: otherValue });
+    return kept;
+}
+
+function phylumClassTree(root) {
+    const phyla = [];
+    for (const phylum of root?.children || []) {
+        if (!phylum?.name) continue;
+        const classes = [];
+        for (const child of phylum.children || []) {
+            const value = Number(child?.value) || 0;
+            if (value > 0 && child?.name) classes.push({ name: child.name, value });
+        }
+        const classSum = classes.reduce((sum, item) => sum + item.value, 0);
+        const phylumValue = Number(phylum.value) || 0;
+        const leftover = Math.max(0, phylumValue - classSum);
+        // Records identified only to phylum (no class) — show as their own tile.
+        if (leftover > 0) classes.push({ name: phylum.name, value: leftover });
+        if (!classes.length && phylumValue > 0) {
+            classes.push({ name: phylum.name, value: phylumValue });
+        }
+        if (!classes.length) continue;
+        classes.sort(byTreemapValue);
+        const limited = limitClasses(classes);
+        phyla.push({
+            name: phylum.name,
+            value: limited.reduce((sum, item) => sum + item.value, 0),
+            children: limited,
+        });
+    }
+    phyla.sort(byTreemapValue);
+    if (!phyla.length) return null;
+    return { name: "Records", children: limitNodes(phyla, TREEMAP_MAX_PHYLA) };
+}
+
+function tileBinary(parent, x0, y0, x1, y1) {
+    const nodes = parent.children;
+    const n = nodes.length;
+    const sums = new Array(n + 1);
+    sums[0] = 0;
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+        sum += nodes[i].value;
+        sums[i + 1] = sum;
+    }
+
+    partition(0, n, parent.value, x0, y0, x1, y1);
+
+    function partition(i, j, value, left, top, right, bottom) {
+        if (i >= j - 1) {
+            const node = nodes[i];
+            node.x0 = left;
+            node.y0 = top;
+            node.x1 = right;
+            node.y1 = bottom;
+            return;
+        }
+
+        const valueOffset = sums[i];
+        const valueTarget = value / 2 + valueOffset;
+        let k = i + 1;
+        let hi = j - 1;
+        while (k < hi) {
+            const mid = (k + hi) >>> 1;
+            if (sums[mid] < valueTarget) k = mid + 1;
+            else hi = mid;
+        }
+        if (valueTarget - sums[k - 1] < sums[k] - valueTarget && i + 1 < k) k -= 1;
+
+        const valueLeft = sums[k] - valueOffset;
+        const valueRight = value - valueLeft;
+        if (right - left > bottom - top) {
+            const xk = value ? (left * valueRight + right * valueLeft) / value : right;
+            partition(i, k, valueLeft, left, top, xk, bottom);
+            partition(k, j, valueRight, xk, top, right, bottom);
+        } else {
+            const yk = value ? (top * valueRight + bottom * valueLeft) / value : bottom;
+            partition(i, k, valueLeft, left, top, right, yk);
+            partition(k, j, valueRight, left, yk, right, bottom);
+        }
+    }
+}
+
+function treemapSidePadding(depth) {
+    return depth === 0 ? TREEMAP_GAP : 0;
+}
+
+function treemapTopPadding(depth) {
+    if (depth === 0) return TREEMAP_GAP;
+    if (depth === 1) return TREEMAP_HEADER + TREEMAP_GAP;
+    return 0;
+}
+
+function positionTreemap(node, depth, paddingStack) {
+    let pad = paddingStack[depth] || 0;
+    let x0 = node.x0 + pad;
+    let y0 = node.y0 + pad;
+    let x1 = node.x1 - pad;
+    let y1 = node.y1 - pad;
+    if (x1 < x0) x0 = x1 = (x0 + x1) / 2;
+    if (y1 < y0) y0 = y1 = (y0 + y1) / 2;
+    node.x0 = x0;
+    node.y0 = y0;
+    node.x1 = x1;
+    node.y1 = y1;
+    if (!node.children?.length) return;
+
+  pad = paddingStack[depth + 1] = TREEMAP_GAP / 2;
+  // Header padding is top-only; using it on y1 left empty bands under every phylum.
+  x0 += treemapSidePadding(depth) - pad;
+  y0 += treemapTopPadding(depth) - pad;
+  x1 -= treemapSidePadding(depth) - pad;
+  y1 -= treemapSidePadding(depth) - pad;
+  if (x1 < x0) x0 = x1 = (x0 + x1) / 2;
+  if (y1 < y0) y0 = y1 = (y0 + y1) / 2;
+  tileBinary(node, x0, y0, x1, y1);
+    for (const child of node.children) positionTreemap(child, depth + 1, paddingStack);
+}
+
+function roundTreemapNode(node) {
+    node.x0 = Math.round(node.x0);
+    node.y0 = Math.round(node.y0);
+    node.x1 = Math.round(node.x1);
+    node.y1 = Math.round(node.y1);
+    for (const child of node.children || []) roundTreemapNode(child);
+}
+
+function layoutTreemap(tree, width, height) {
+    if (!tree?.children?.length || width < 40 || height < 40) return [];
+    const root = {
+        name: tree.name,
+        value: tree.children.reduce((sum, item) => sum + item.value, 0),
+        x0: 0,
+        y0: 0,
+        x1: width,
+        y1: height,
+        children: tree.children.map((phylum, index) => ({
+            name: phylum.name,
+            value: phylum.value,
+            color: TREEMAP_COLORS[index % TREEMAP_COLORS.length],
+            children: phylum.children.map((item) => ({ name: item.name, value: item.value })),
+        })),
+    };
+    positionTreemap(root, 0, [0]);
+    roundTreemapNode(root);
+    return root.children.map((phylum) => ({
+        name: phylum.name,
+        value: phylum.value,
+        color: phylum.color,
+        x: phylum.x0,
+        y: phylum.y0,
+        width: Math.max(0, phylum.x1 - phylum.x0),
+        height: Math.max(0, phylum.y1 - phylum.y0),
+        classes: (phylum.children || []).map((item) => ({
+            name: item.name,
+            value: item.value,
+            phylum: phylum.name,
+            x: item.x0,
+            y: item.y0,
+            width: Math.max(0, item.x1 - item.x0),
+            height: Math.max(0, item.y1 - item.y0),
+        })),
+    }));
+}
+
+function formatTreemapNumber(value) {
+    if (value == null || value === "" || Number.isNaN(Number(value))) return "";
+    return new Intl.NumberFormat("en-US").format(value);
+}
+
+function truncateSvgText(node, text, available) {
+    if (!text || available < 28) {
+        node.textContent = "";
+        return;
+    }
+    let label = text;
+    node.textContent = label;
+    const length = () => (typeof node.getComputedTextLength === "function" ? node.getComputedTextLength() : label.length * 6);
+    while (label.length > 3 && length() > available) {
+        label = label.slice(0, -1);
+        node.textContent = `${label}…`;
+    }
+}
+
+function recordsLabel(count) {
+    return count === 1 ? "1 record" : `${formatTreemapNumber(count)} records`;
+}
+
+function fitsTreemapLabel(cell) {
+    return cell.width >= 36 && cell.height >= 14;
+}
+
+function mountTaxonomyTreemap(container, tree) {
+    container.classList.add("taxonomy-treemap");
+    container.setAttribute("role", "img");
+    container.setAttribute("aria-label", "Records by phylum and class");
+    container.innerHTML = "";
+
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    container.appendChild(svg);
+
+    let tooltip = document.querySelector(".taxonomy-treemap-tooltip");
+    if (!tooltip) {
+        tooltip = document.createElement("div");
+        tooltip.className = "taxonomy-treemap-tooltip";
+        tooltip.hidden = true;
+        document.body.appendChild(tooltip);
+    }
+
+    function showTip(event, text) {
+        tooltip.hidden = false;
+        tooltip.textContent = text;
+        tooltip.style.left = `${Math.min(event.clientX + 12, window.innerWidth - 220)}px`;
+        tooltip.style.top = `${Math.min(event.clientY + 12, window.innerHeight - 36)}px`;
+    }
+
+    function hideTip() {
+        tooltip.hidden = true;
+    }
+
+    function render() {
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+        svg.setAttribute("width", width);
+        svg.setAttribute("height", height);
+        svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        svg.replaceChildren();
+
+        if (width < 40 || height < 40) return;
+
+        function paintRect(x, y, w, h, fill, onMove, onLeave) {
+            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            rect.setAttribute("x", x);
+            rect.setAttribute("y", y);
+            rect.setAttribute("width", Math.max(0, w));
+            rect.setAttribute("height", Math.max(0, h));
+            rect.setAttribute("fill", fill);
+            rect.addEventListener("mousemove", onMove);
+            rect.addEventListener("mouseleave", onLeave);
+            svg.appendChild(rect);
+            return rect;
+        }
+
+        const nodes = layoutTreemap(tree, width, height);
+        for (const phylum of nodes) {
+            const showHeader = phylum.height >= TREEMAP_HEADER + 4;
+            const tipText = `${phylum.name} — ${recordsLabel(phylum.value)}`;
+            const visibleClasses = phylum.classes.filter((cell) => cell.width > 0 && cell.height > 0);
+
+            // Fill the whole cell only when class tiles collapsed — avoids large empty voids
+            // while keeping normal 1px hairlines between header/class tiles.
+            if (!visibleClasses.length) {
+                paintRect(phylum.x, phylum.y, phylum.width, phylum.height, phylum.color,
+                    (event) => showTip(event, tipText), hideTip);
+            }
+
+            if (showHeader) {
+                paintRect(phylum.x, phylum.y, phylum.width, Math.min(TREEMAP_HEADER, phylum.height), phylum.color,
+                    (event) => showTip(event, tipText), hideTip);
+
+                const phylumLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                phylumLabel.setAttribute("class", "taxonomy-phylum-label");
+                phylumLabel.setAttribute("x", phylum.x + 4);
+                phylumLabel.setAttribute("y", phylum.y + 14);
+                svg.appendChild(phylumLabel);
+                truncateSvgText(phylumLabel, phylum.name, phylum.width - 8);
+            }
+
+            for (const cell of visibleClasses) {
+                paintRect(cell.x, cell.y, cell.width, cell.height, phylum.color,
+                    (event) => showTip(event, `${cell.phylum} · ${cell.name} — ${recordsLabel(cell.value)}`), hideTip);
+
+                if (!fitsTreemapLabel(cell)) continue;
+
+                const classLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                classLabel.setAttribute("class", "taxonomy-class-label");
+
+                const nameSpan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+                nameSpan.setAttribute("x", cell.x + 4);
+                nameSpan.setAttribute("y", cell.y + 13);
+                classLabel.appendChild(nameSpan);
+
+                if (cell.height >= 28) {
+                    const valueSpan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+                    valueSpan.setAttribute("class", "taxonomy-class-value");
+                    valueSpan.setAttribute("x", cell.x + 4);
+                    valueSpan.setAttribute("dy", "1.1em");
+                    valueSpan.textContent = formatTreemapNumber(cell.value);
+                    classLabel.appendChild(valueSpan);
+                }
+
+                svg.appendChild(classLabel);
+                truncateSvgText(nameSpan, cell.name, cell.width - 8);
+            }
+        }
+    }
+
+    render();
+    const observer = new ResizeObserver(render);
+    observer.observe(container);
+    return () => {
+        observer.disconnect();
+        hideTip();
+    };
 }
 
 function renderTable(element, results, totalResults, skip, pageSize, renderItem, onPageChange) {
@@ -99,11 +449,12 @@ function renderTable(element, results, totalResults, skip, pageSize, renderItem,
 }
 
 function renderDatasetItem(item) {
-    const recordCount = item.records || (item.statistics && item.statistics.Occurrence);
+    const recordCount = item.records || (item.statistics && item.statistics.Occurrence) || 0;
+    const label = item.metadata_only ? "Metadata only" : `${recordCount.toLocaleString("en-US")} records`;
     return `
         <div class="d-flex align-items-center gap-2">
             <a href="/dataset/${item.id}"><strong>${item.title}</strong></a>
-            <span class="badge bg-light text-dark">${recordCount.toLocaleString("en-US")} records</span>
+            <span class="badge bg-light text-dark">${label}</span>
         </div>
         <p>${item.url}</p>
     `;
@@ -968,15 +1319,48 @@ async function renderEvents(element) {
     container.innerHTML = html;
 }
 
-function renderSunburst(element, filter) {
+function renderTaxonomyTreemap(element, filter) {
+    const container = typeof element === "string" ? document.getElementById(element) : element;
+    if (!container) return;
+    container.style.height = `${TREEMAP_HEIGHT}px`;
+    container.innerHTML = '<p class="taxonomy-treemap-loading">Loading taxonomy…</p>';
+
+    fetchTaxonomy(filter).then((data) => {
+        const tree = phylumClassTree(data);
+        if (!tree) {
+            container.innerHTML = '<p class="taxonomy-treemap-loading">No taxonomy data available</p>';
+            return;
+        }
+        mountTaxonomyTreemap(container, tree);
+    }).catch((error) => {
+        container.innerHTML = '<p class="taxonomy-treemap-loading">Error loading taxonomy</p>';
+        console.error(error);
+    });
+}
+
+function renderTaxonomySunburst(element, filter) {
+    const container = typeof element === "string" ? document.getElementById(element) : element;
+    if (!container) return;
+    container.style.height = `${SUNBURST_HEIGHT}px`;
+
     fetchTaxonomy(filter).then(convertToSunburst).then((data) => {
-        var layout = {
-            margin: {l: 0, r: 0, b: 30, t: 30},
+        const layout = {
+            margin: { l: 0, r: 0, b: 30, t: 30 },
             sunburstcolorway: ["#a6cee3", "#1f78b4", "#b2df8a", "#33a02c", "#fb9a99", "#e31a1c", "#fdbf6f", "#ff7f00", "#cab2d6", "#6a3d9a", "#ffff99", "#b15928"]
             // sunburstcolorway: ["#54bebe", "#76c8c8", "#98d1d1", "#badbdb", "#dedad2", "#e4bcad", "#df979e", "#d7658b", "#c80064"]
         };
-        Plotly.newPlot(element, data, layout);
+        Plotly.newPlot(container, data, layout);
+    }).catch((error) => {
+        console.error(error);
     });
+}
+
+function renderSunburst(element, filter) {
+    if (TAXONOMY_CHART === "treemap") {
+        renderTaxonomyTreemap(element, filter);
+        return;
+    }
+    renderTaxonomySunburst(element, filter);
 }
 
 function renderRedListBadge(category) {
@@ -1000,6 +1384,49 @@ function renderRedListBadge(category) {
     return "";
 }
 
+const EDNA_DATASET_TAG = "https://rs.obis.org/obis/vocabulary/DatasetType/EnvironmentalDna";
+const CITIZEN_SCIENCE_DATASET_TAG = "https://rs.obis.org/obis/vocabulary/DatasetType/CitizenScience";
+
+function applyExcludeTag(tags, enabled, tag) {
+    if (enabled) {
+        if (!tags.includes(tag)) {
+            tags.push(tag);
+        }
+        return tags;
+    }
+    return tags.filter((t) => t !== tag);
+}
+
+function buildMapQueryParams(baseFilter, mapFilterState) {
+    const active = Object.assign({}, baseFilter || {});
+    let tags = active.exclude_tags
+        ? String(active.exclude_tags).split(",").map((t) => t.trim()).filter(Boolean)
+        : [];
+
+    tags = applyExcludeTag(tags, mapFilterState.excludeEdna, EDNA_DATASET_TAG);
+    tags = applyExcludeTag(tags, mapFilterState.excludeCitizenScience, CITIZEN_SCIENCE_DATASET_TAG);
+
+    if (tags.length) {
+        active.exclude_tags = tags.join(",");
+    } else {
+        delete active.exclude_tags;
+    }
+
+    if (mapFilterState.excludeDropped) {
+        delete active.dropped;
+    } else {
+        active.dropped = "include";
+    }
+
+    if (mapFilterState.excludeAbsence) {
+        delete active.absence;
+    } else {
+        active.absence = "include";
+    }
+
+    return active;
+}
+
 function renderMap(element, filter) {
     let container = (typeof element === "string") ? document.getElementById(element) : element;
     if (!container) return;
@@ -1007,6 +1434,33 @@ function renderMap(element, filter) {
     const uniqueId = "map_" + Math.random().toString(36).substr(2, 9);
     const mapId = uniqueId + "_map";
     const legendId = uniqueId + "_legend";
+    const occurrenceLayerId = "obis-occurrence-layer-" + uniqueId;
+    const numbersLayerId = "numbers-layer-" + uniqueId;
+
+    const initialTags = filter && filter.exclude_tags
+        ? String(filter.exclude_tags).split(",").map((t) => t.trim())
+        : [];
+    const mapFilterState = {
+        excludeEdna: initialTags.includes(EDNA_DATASET_TAG),
+        excludeCitizenScience: initialTags.includes(CITIZEN_SCIENCE_DATASET_TAG),
+        // Default: exclude dropped/absence (API default). Dataset/node pages pass include.
+        excludeDropped: !(filter && filter.dropped === "include"),
+        excludeAbsence: !(filter && filter.absence === "include")
+    };
+    const mapFilterDefaults = Object.assign({}, mapFilterState);
+    let pointsMode = false;
+    const POINTS_CELLSPERTILE = 256;
+    const POINT_COLOR = "#8c0862"; // mapper Hawaii scheme point color
+    const countColorExpression = [
+        "interpolate",
+        ["linear"],
+        ["get", "doc_count"],
+        0, "#2c7bb6",
+        10, "#abd9e9",
+        100, "#ffffbf",
+        1000, "#fdae61",
+        10000, "#d7191c"
+    ];
 
     container.innerHTML = `
         <div class="map-container my-5" style="height: 500px; width: 100%; position: relative;">
@@ -1021,6 +1475,33 @@ function renderMap(element, filter) {
             </div>
             <div id="${uniqueId}_click-message" class="map-click-message">
                 Click the map to<br/>start interacting
+            </div>
+            <div id="${uniqueId}_filter-panel" class="map-filter-panel" hidden>
+                <p>Filters</p>
+                <div class="map-filter-option">
+                    <span class="map-filter-option-label">Exclude eDNA datasets</span>
+                    <button type="button" class="map-filter-switch map-filter-exclude-edna${mapFilterState.excludeEdna ? " is-on" : ""}" role="switch" aria-checked="${mapFilterState.excludeEdna ? "true" : "false"}" aria-label="Exclude eDNA datasets">
+                        <span class="map-filter-switch-thumb"></span>
+                    </button>
+                </div>
+                <div class="map-filter-option">
+                    <span class="map-filter-option-label">Exclude citizen science datasets</span>
+                    <button type="button" class="map-filter-switch map-filter-exclude-citizen-science${mapFilterState.excludeCitizenScience ? " is-on" : ""}" role="switch" aria-checked="${mapFilterState.excludeCitizenScience ? "true" : "false"}" aria-label="Exclude citizen science datasets">
+                        <span class="map-filter-switch-thumb"></span>
+                    </button>
+                </div>
+                <div class="map-filter-option">
+                    <span class="map-filter-option-label">Exclude dropped records</span>
+                    <button type="button" class="map-filter-switch map-filter-exclude-dropped${mapFilterState.excludeDropped ? " is-on" : ""}" role="switch" aria-checked="${mapFilterState.excludeDropped ? "true" : "false"}" aria-label="Exclude dropped records">
+                        <span class="map-filter-switch-thumb"></span>
+                    </button>
+                </div>
+                <div class="map-filter-option">
+                    <span class="map-filter-option-label">Exclude absence records</span>
+                    <button type="button" class="map-filter-switch map-filter-exclude-absence${mapFilterState.excludeAbsence ? " is-on" : ""}" role="switch" aria-checked="${mapFilterState.excludeAbsence ? "true" : "false"}" aria-label="Exclude absence records">
+                        <span class="map-filter-switch-thumb"></span>
+                    </button>
+                </div>
             </div>
         </div>
     `;
@@ -1131,39 +1612,83 @@ function renderMap(element, filter) {
         canvasContextAttributes: { preserveDrawingBuffer: true }
     });
 
-    let params = new URLSearchParams(filter).toString();
+    function getTileParams() {
+        const params = new URLSearchParams(buildMapQueryParams(filter, mapFilterState));
+        if (pointsMode) {
+            params.set("tiletype", "point");
+            params.set("cellspertile", String(POINTS_CELLSPERTILE));
+        }
+        return params.toString();
+    }
 
-    map.on("load", function() {
+    function occurrenceTileUrls(params) {
+        return [`https://api.obis.org/occurrence/tile/{x}/{y}/{z}.mvt?${params}`];
+    }
+
+    function syncLegendVisibility() {
+        const legend = document.getElementById(legendId);
+        if (legend) {
+            legend.hidden = pointsMode;
+        }
+    }
+
+    function removeOccurrenceLayers() {
+        if (map.getLayer(numbersLayerId)) map.removeLayer(numbersLayerId);
+        if (map.getLayer(occurrenceLayerId)) map.removeLayer(occurrenceLayerId);
+    }
+
+    function refreshOccurrenceSource(options) {
+        const rebuildLayers = options && options.rebuildLayers;
+        const tiles = occurrenceTileUrls(getTileParams());
+        const source = map.getSource("occurrence");
+
+        if (!rebuildLayers && source && typeof source.setTiles === "function") {
+            source.setTiles(tiles);
+            return;
+        }
+
+        removeOccurrenceLayers();
+        if (source) map.removeSource("occurrence");
         map.addSource("occurrence", {
             type: "vector",
-            tiles: [
-                `https://api.obis.org/occurrence/tile/{x}/{y}/{z}.mvt?${params}`
-            ],
+            tiles: tiles,
             scheme: "xyz"
         });
+        addOccurrenceLayers();
+    }
+
+    function addOccurrenceLayers() {
+        if (pointsMode) {
+            map.addLayer({
+                id: occurrenceLayerId,
+                type: "circle",
+                source: "occurrence",
+                "source-layer": "grid",
+                paint: {
+                    "circle-radius": 3.5,
+                    "circle-color": POINT_COLOR,
+                    "circle-opacity": 0.4,
+                    "circle-stroke-width": 1,
+                    "circle-stroke-color": "#ffffff",
+                    "circle-stroke-opacity": 0.9
+                }
+            });
+            return;
+        }
 
         map.addLayer({
-            id: "obis-occurrence-layer-" + uniqueId,
+            id: occurrenceLayerId,
             type: "fill",
             source: "occurrence",
             "source-layer": "grid",
             paint: {
-                "fill-color": [
-                    "interpolate",
-                    ["linear"],
-                    ["get", "doc_count"],
-                    0, "#2c7bb6",
-                    10, "#abd9e9",
-                    100, "#ffffbf",
-                    1000, "#fdae61",
-                    10000, "#d7191c"
-                ],
+                "fill-color": countColorExpression,
                 "fill-opacity": 0.8
             }
         });
 
         map.addLayer({
-            id: "numbers-layer-" + uniqueId,
+            id: numbersLayerId,
             type: "symbol",
             source: "occurrence",
             "source-layer": "grid",
@@ -1179,6 +1704,16 @@ function renderMap(element, filter) {
                 "text-halo-blur": 0
             }
         });
+    }
+
+    map.on("load", function() {
+        map.addSource("occurrence", {
+            type: "vector",
+            tiles: occurrenceTileUrls(getTileParams()),
+            scheme: "xyz"
+        });
+
+        addOccurrenceLayers();
 
         map.addControl(new maplibregl.ScaleControl({
             maxWidth: 100,
@@ -1198,33 +1733,178 @@ function renderMap(element, filter) {
             }
         });
 
-        class CustomControl {
-            constructor(options) {
-                this.options = options;
+        class FilterControl {
+            onAdd(mapInstance) {
+                this.map = mapInstance;
+                this.container = document.createElement("div");
+                this.container.className = "maplibregl-ctrl maplibregl-ctrl-group map-filter-control";
+                this.container.innerHTML = '<button type="button" title="Filters" aria-label="Filters" aria-expanded="false"></button>';
+
+                const button = this.container.querySelector("button");
+                const panel = document.getElementById(`${uniqueId}_filter-panel`);
+                const mapContainer = panel.closest(".map-container");
+                const ednaToggle = panel.querySelector(".map-filter-exclude-edna");
+                const citizenScienceToggle = panel.querySelector(".map-filter-exclude-citizen-science");
+                const droppedToggle = panel.querySelector(".map-filter-exclude-dropped");
+                const absenceToggle = panel.querySelector(".map-filter-exclude-absence");
+
+                const syncToggle = (toggle, on) => {
+                    toggle.setAttribute("aria-checked", on ? "true" : "false");
+                    toggle.classList.toggle("is-on", on);
+                };
+
+                const hasNonDefaultFilters = () => (
+                    mapFilterState.excludeEdna !== mapFilterDefaults.excludeEdna ||
+                    mapFilterState.excludeCitizenScience !== mapFilterDefaults.excludeCitizenScience ||
+                    mapFilterState.excludeDropped !== mapFilterDefaults.excludeDropped ||
+                    mapFilterState.excludeAbsence !== mapFilterDefaults.excludeAbsence
+                );
+
+                const syncActiveState = () => {
+                    button.classList.toggle("is-active", hasNonDefaultFilters());
+                    syncToggle(ednaToggle, mapFilterState.excludeEdna);
+                    syncToggle(citizenScienceToggle, mapFilterState.excludeCitizenScience);
+                    syncToggle(droppedToggle, mapFilterState.excludeDropped);
+                    syncToggle(absenceToggle, mapFilterState.excludeAbsence);
+                };
+                syncActiveState();
+
+                const positionPanel = () => {
+                    const btnRect = button.getBoundingClientRect();
+                    const containerRect = mapContainer.getBoundingClientRect();
+                    const gap = 8;
+                    panel.style.left = `${btnRect.right - containerRect.left + gap}px`;
+                    panel.style.bottom = `${containerRect.bottom - btnRect.bottom}px`;
+                    panel.style.top = "auto";
+                };
+
+                button.addEventListener("click", (event) => {
+                    event.stopPropagation();
+                    const open = panel.hasAttribute("hidden");
+                    if (open) {
+                        panel.removeAttribute("hidden");
+                        positionPanel();
+                    } else {
+                        panel.setAttribute("hidden", "");
+                    }
+                    button.setAttribute("aria-expanded", open ? "true" : "false");
+                });
+
+                ednaToggle.addEventListener("click", (event) => {
+                    event.stopPropagation();
+                    mapFilterState.excludeEdna = !mapFilterState.excludeEdna;
+                    syncActiveState();
+                    refreshOccurrenceSource();
+                });
+
+                citizenScienceToggle.addEventListener("click", (event) => {
+                    event.stopPropagation();
+                    mapFilterState.excludeCitizenScience = !mapFilterState.excludeCitizenScience;
+                    syncActiveState();
+                    refreshOccurrenceSource();
+                });
+
+                droppedToggle.addEventListener("click", (event) => {
+                    event.stopPropagation();
+                    mapFilterState.excludeDropped = !mapFilterState.excludeDropped;
+                    syncActiveState();
+                    refreshOccurrenceSource();
+                });
+
+                absenceToggle.addEventListener("click", (event) => {
+                    event.stopPropagation();
+                    mapFilterState.excludeAbsence = !mapFilterState.excludeAbsence;
+                    syncActiveState();
+                    refreshOccurrenceSource();
+                });
+
+                this._onDocClick = (event) => {
+                    if (!this.container.contains(event.target) && !panel.contains(event.target)) {
+                        panel.setAttribute("hidden", "");
+                        button.setAttribute("aria-expanded", "false");
+                    }
+                };
+                document.addEventListener("click", this._onDocClick);
+
+                this._onResize = () => {
+                    if (!panel.hasAttribute("hidden")) {
+                        positionPanel();
+                    }
+                };
+                window.addEventListener("resize", this._onResize);
+
+                return this.container;
             }
-    
-            onAdd(map) {
-                this.map = map;
+
+            onRemove() {
+                if (this._onDocClick) {
+                    document.removeEventListener("click", this._onDocClick);
+                }
+                if (this._onResize) {
+                    window.removeEventListener("resize", this._onResize);
+                }
+                this.container.parentNode.removeChild(this.container);
+                this.map = undefined;
+            }
+        }
+
+        class ExploreControl {
+            onAdd(mapInstance) {
+                this.map = mapInstance;
                 this.container = document.createElement('div');
-                this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group explore-control'; // Apply default control styling
-                this.container.innerHTML = '<button></button>';
+                this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group explore-control';
+                this.container.innerHTML = '<button type="button" title="Explore this area" aria-label="Explore this area"></button>';
                 this.container.querySelector('button').addEventListener('click', () => {
                     const bounds = this.map.getBounds();
                     const wkt = `POLYGON((${bounds.getWest().toFixed(5)} ${bounds.getSouth().toFixed(5)}, ${bounds.getEast().toFixed(5)} ${bounds.getSouth().toFixed(5)}, ${bounds.getEast().toFixed(5)} ${bounds.getNorth().toFixed(5)}, ${bounds.getWest().toFixed(5)} ${bounds.getNorth().toFixed(5)}, ${bounds.getWest().toFixed(5)} ${bounds.getSouth().toFixed(5)}))`;
-                    let explore_filter = {...filter, geometry: wkt};
-                    let explore_params = new URLSearchParams(explore_filter).toString();
+                    const explore_filter = Object.assign({}, buildMapQueryParams(filter, mapFilterState), { geometry: wkt });
+                    const explore_params = new URLSearchParams(explore_filter).toString();
                     window.open(`/explore?${explore_params}`, '_blank');
                 });
                 return this.container;
             }
-    
+
             onRemove() {
                 this.container.parentNode.removeChild(this.container);
                 this.map = undefined;
             }
         }
 
-        const myCustomControl = new CustomControl({});
-        map.addControl(myCustomControl, 'bottom-left');
+        class PointsModeControl {
+            onAdd(mapInstance) {
+                this.map = mapInstance;
+                this.container = document.createElement("div");
+                this.container.className = "maplibregl-ctrl maplibregl-ctrl-group map-points-control";
+                this.container.innerHTML = '<button type="button" title="Show points" aria-label="Show points" aria-pressed="false"></button>';
+
+                const button = this.container.querySelector("button");
+                const syncButton = () => {
+                    button.classList.toggle("is-active", pointsMode);
+                    button.setAttribute("aria-pressed", pointsMode ? "true" : "false");
+                    button.title = pointsMode ? "Show grid" : "Show points";
+                    button.setAttribute("aria-label", button.title);
+                };
+                syncButton();
+
+                button.addEventListener("click", (event) => {
+                    event.stopPropagation();
+                    pointsMode = !pointsMode;
+                    syncButton();
+                    syncLegendVisibility();
+                    refreshOccurrenceSource({ rebuildLayers: true });
+                });
+
+                return this.container;
+            }
+
+            onRemove() {
+                this.container.parentNode.removeChild(this.container);
+                this.map = undefined;
+            }
+        }
+
+        map.addControl(new ExploreControl(), 'bottom-left');
+        map.addControl(new FilterControl(), 'bottom-left');
+        map.addControl(new PointsModeControl(), 'bottom-left');
     });
 }

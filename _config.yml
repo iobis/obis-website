@@ -35,6 +35,7 @@ exclude:
   - vendor
   - scripts
   - nginx
+  - runtime
   - docker-compose.yml
   - faq/HANDOVER.md
 
@@ -50,6 +51,9 @@ collections:
   faqs:
     output: true
     permalink: /faq/:name/
+  cg_reports:
+    output: true
+    permalink: /community/coordination-groups/:name/
 
 defaults:
   - scope:
@@ -57,6 +61,11 @@ defaults:
       type: faqs
     values:
       layout: faq
+  - scope:
+      path: ""
+      type: cg_reports
+    values:
+      layout: cg_report
 
 menu:
   - title: "Who we are"
@@ -75,8 +84,10 @@ menu:
     subitems:
     - title: "Core activities"
       url: "/whatwedo/core-activities"
+#    - title: "BBNJ-relevant activities"
+#      url: "whatwedo/obis-and-bbnj"
 #    - title: "Use cases"
-      url: "/usecases"
+#      url: "/usecases"
     - title: "Projects"
       url: "/projects"
     - title: "Partnerships"
@@ -89,6 +100,9 @@ menu:
     subitems:
     - title: "Access OBIS data"
       url: "/data/access"
+    - title: "Products catalog"
+      url: "https://products.obis.org"
+      target: "_blank"
     - title: "Mapper"
       url: "https://mapper.obis.org"
       target: "_blank"
@@ -135,9 +149,11 @@ menu:
     - title: "OBIS courses on OTGA"
       url: "https://classroom.oceanteacher.org/tag/index.php?tc=3&tag=ioc_programme%3A%3Aobis"
       target: "_blank"
-    - title: "DNA derived data publishing"
-      url: "https://docs.gbif.org/publishing-dna-derived-data/en/"
+    - title: "DNA-derived data publishing"
+      url: "https://manual.obis.org/dna_data.html"
       target: "_blank"
     - title: "OBIS YouTube"
       url: "https://www.youtube.com/playlist?list=PLlgUwSvpCFS4TS7ZN0fhByj_3EBZ5lXbF"
       target: "_blank"
+    - title: "Reports"
+      url: "/resources/reports"
