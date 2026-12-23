@@ -4,7 +4,10 @@ excerpt: DEADLINE EXTENDED TO 13.4.25! We are seeking a Co-Chair for the OBIS Da
   Coordination Group (DCG), a vital leadership role at the heart of global marine
   data management.
 feed: true
-image: /images/dcgcall2-thumb.png
+image: /images/OceanImageBank_MasayukiAgawa_26.jpg
+thumbnail: /images/dcgcall2-thumb.png
+imageAlt: "A school of hammerhead sharks. Photo: Masayuki Agawa / Ocean Image Bank"
+imageCaption: "A school of hammerhead sharks. Photo: Masayuki Agawa / Ocean Image Bank"
 lang: en
 layout: post
 purpose: news
@@ -15,10 +18,6 @@ tags:
 title: DEADLINE EXTENDED / This is your chance to become Co-Chair of the OBIS Data
   Coordination Group!
 ---
-
-<img alt="A school of hammerhead sharks. Photo: Masayuki Agawa / Ocean Image Bank " src="/images/OceanImageBank_MasayukiAgawa_26.jpg" style="width: 100%;">
-<i>A school of hammerhead sharks. Photo: Masayuki Agawa / Ocean Image Bank </i>  
-
 Are you passionate about ocean biodiversity data and its global impact? Do you want to play a key role in shaping how marine biodiversity information is mobilised, standardised, and enhanced? The Ocean Biodiversity Information System (OBIS) is seeking a **Co-Chair for the OBIS Data Coordination Group (DCG)**—a vital leadership role at the heart of global marine data management.
 
 ## **About the OBIS Data Coordination Group**

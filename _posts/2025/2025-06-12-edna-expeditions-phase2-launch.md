@@ -3,7 +3,10 @@ author: OBIS
 excerpt: This new global campaign empowers communities to monitor marine biodiversity
   with simple, science-based kits, boosting engagement for Ocean action.
 feed: true
-image: /images/ednalaunch-thumb2.png
+image: /images/edna-launch2.jpg
+thumbnail: /images/ednalaunch-thumb2.png
+imageAlt: "eDNA Expeditions Phase II Launches at UNOC3"
+imageCaption: "Two 6th-graders of the \"Méditerrannée\" class from the Collège Ségurane in Nice take part in the sampling operation kicking off the eDNA Expeditions Phase II at the third United Nations Ocean Conference on 12 June 2025. Photo: OBIS / Ward Appeltans"
 lang: en
 layout: post
 purpose: news
@@ -15,11 +18,6 @@ tags:
 title: eDNA Expeditions Phase II Launches at UNOC3 - A Global Community Effort to
   Map Marine Life with DNA
 ---
-
-<img alt="eDNA Expeditions Phase II Launches at UNOC3" src="/images/edna-launch2.jpg" style="width: 100%;">
-<i>Two 6th-graders of the "Méditerrannée" class from the Collège Ségurane in Nice take part in the sampling operation kicking off the eDNA Expeditions Phase II at the third United Nations Ocean Conference on 12 June 2025. Photo: OBIS / Ward Appeltans</i>  
-<br><br>
-
 ##  **Phase II of the eDNA Expeditions is a new global campaign that empowers communities to monitor marine biodiversity with simple, science-based kits, boosting engagement for Ocean action.**
 
 On 12 June 2025, aboard the historic Norwegian tall ship *Statsraad Lehmkuhl* in the port of Nice, *eDNA Expeditions Phase II* officially launched. This OBIS-powered global campaign, supported by Minderoo Foundation, brings together scientists, educators, and citizens to monitor marine life in Marine Protected Areas around the world using environmental DNA (eDNA).

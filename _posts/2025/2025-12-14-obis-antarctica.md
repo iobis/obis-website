@@ -9,11 +9,11 @@ tags:
 - Strategic Objective 1
 purpose: news
 feed: true
-image: /images/IcefishLarvae_thmb.jpg
+image: /images/IcefishLarvae_small.jpg
+thumbnail: /images/IcefishLarvae_thmb.jpg
+imageAlt: "Ice fish Larvae collected during the BROKE-West Expedition onboard RV Aurora Australis. Photo: ©Anton Van de Putte"
+imageCaption: "Ice fish Larvae collected during the BROKE-West Expedition onboard RV Aurora Australis. Photo: ©Anton Van de Putte"
 ---
-<img alt="Ice fish Larvae collected during the BROKE-West Expedition onboard RV Aurora Australis. Photo: ©Anton Van de Putte" src="/images/IcefishLarvae_small.jpg" style="width: 100%;">
-<i>Ice fish Larvae collected during the BROKE-West Expedition onboard RV Aurora Australis. Photo: ©Anton Van de Putte</i>  
-<br><br>
 The Southern Ocean is a region of extremes: vast, remote, and ecologically unique. It's a place where every observation collected requires significant effort and resources. The [Antarctic OBIS](https://obis.org/node/dc6c6ea2-83f5-4b18-985a-9efff6320d69) Node ensures that this data is preserved, shared, and made accessible for science, management, conservation, and policy. As one of the longest-running OBIS Nodes and among the first to operate as a dual OBIS-GBIF Node, Antarctic OBIS has spent nearly two decades assembling, standardizing, and publishing open biodiversity data from expeditions, monitoring programmes, and international collaborations. 
 
 We spoke with **Anton Van de Putte** ([OceanExpert](https://oceanexpert.org/expert/22246) / [Orcid](https://orcid.org/0000-0003-1336-5554)), Manager of Antarctic OBIS, and **Yi-Ming Gan** ([OceanExpert](https://oceanexpert.org/expert/31194) / [Orcid](https://orcid.org/0000-0001-7087-2646)), Data Manager of Antarctic OBIS, to learn more about the Node’s origins, role in the Arctic scientific landscape, and the challenges of managing polar biodiversity data.
