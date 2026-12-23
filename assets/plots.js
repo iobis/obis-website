@@ -68,6 +68,27 @@ export function showPlot(container, hasData) {
     return hasData;
 }
 
+// Fetches a page's metrics report. Resolves to null when there is none (not
+// every dataset, node or area has a report) or it cannot be loaded, so the
+// page can fall back instead of leaving empty chart blocks behind.
+export async function fetchMetrics(url) {
+    try {
+        const response = await fetch(url);
+        if (!response.ok) return null;
+        return await response.json();
+    } catch (error) {
+        console.error(error);
+        return null;
+    }
+}
+
+// Hides every block drawn from the metrics report (marked data-metrics).
+export function hideMetricsBlocks() {
+    document.querySelectorAll("[data-metrics]").forEach((el) => {
+        el.style.display = "none";
+    });
+}
+
 function buildLegend(domain, colors) {
     const legend = document.createElement("div");
     legend.className = "plot-legend";
