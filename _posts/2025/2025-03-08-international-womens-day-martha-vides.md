@@ -6,7 +6,10 @@ excerpt: To celebrate the International Women's Day, we had the privilege of int
   (INVEMAR) in Colombia. She shared precious insights on the role of women in science
   and leadership, sharing her experience, highlighting challenges and ways forward.
 feed: true
-image: /images/iwd-martha-thumb.png
+image: /images/iwd-martha.jpg
+thumbnail: /images/iwd-martha-thumb.png
+imageAlt: "Martha Patricia Vides Casado at INVEMAR, 3 March 2025."
+imageCaption: "Martha Patricia Vides Casado at INVEMAR, 3 March 2025. Photo: INVEMAR"
 lang: en
 layout: post
 purpose: news
@@ -18,11 +21,6 @@ tags:
 title: Breaking barriers in ocean science - A conversation with Martha Patricia Vides
   Casado
 ---
-
-<img alt="Martha Patricia Vides Casado at INVEMAR, 3 March 2025." src="/images/iwd-martha.jpg" style="width: 100%;">
-<i>Martha Patricia Vides Casado at INVEMAR, 3 March 2025. Photo: INVEMAR</i>  
-
-
 For International Women's Day, we had the privilege of (virtually) conversing with Martha Patricia Vides Casado, a marine biologist with nearly 30 years of experience in ocean biodiversity, geoinformation science, and environmental planning. As a former co-chair of OBIS (2019-2024) and the current OBIS Colombia Node Manager, Martha has played an essential role in ocean science. In this interview, she shares her journey, the challenges she faced in her career and her vision for a more inclusive future.
 
 ## **OBIS: Martha, we are honoured to have that conversation with you\! Could you introduce yourself?**

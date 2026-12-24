@@ -3,7 +3,10 @@ author: OBIS
 excerpt: Discover IndOBIS' strategy for engaging with researchers at local and national
   levels to drive up data contributions.
 feed: true
-image: /images/indobisworkshop-thumb.png
+image: /images/indobis-workshop.jpg
+thumbnail: /images/indobisworkshop-thumb.png
+imageAlt: "A group photo of the IndOBIS workshop"
+imageCaption: "Strengthening network, sharing knowledge, and shaping the future towards the open data – A Group photo of the participants from the IndOBIS Workshop 2024. Photo: IndOBIS"
 lang: en
 layout: post
 purpose: news
@@ -16,10 +19,6 @@ tags:
 title: Engaging with local researchers to improve data sharing - How IndOBIS enhances
   regional capacity
 ---
-
-<img alt="A group photo of the IndOBIS workshop" src="/images/indobis-workshop.jpg" style="width: 100%;">
-<i>Strengthening network, sharing knowledge, and shaping the future towards the open data – A Group photo of the participants from the IndOBIS Workshop 2024. Photo: IndOBIS</i>
-
 In September 2024, the Centre for Marine Living Resources and Ecology (CMLRE), an attached office of the Indian Ministry of Earth Sciences (MoES), hosted a national-level workshop to improve Indian contributions to the Indian Ocean Biodiversity Information System (IndOBIS) and OBIS. The workshop aimed to develop Indian researchers' capacity for managing marine biodiversity data and facilitate their participation in global biodiversity observation initiatives like OBIS. 
 
 Developing local-to-global capacity is a challenge and a need beyond data contribution. Global in situ observation initiatives, such as OBIS, benefit from local input and participation to address critical issues, including filling data gaps, correcting potential biases in models, and leveraging local knowledge to detect anomalies, aberrations, and biases in datasets or complex data products. Local capacity-building workshops, such as the one organized by IndOBIS, are essential to strengthening OBIS's missions.

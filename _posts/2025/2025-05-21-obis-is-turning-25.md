@@ -2,7 +2,10 @@
 author: OBIS
 excerpt: OBIS is 25 years old. We gathered wishes, anecdotes, and messages for the future on this page. Happy birthday, OBIS!
 feed: true
-image: /images/obis25-thumb.png
+image: /images/obis25-header.png
+thumbnail: /images/obis25-thumb.png
+imageAlt: "OBIS is turning 25"
+imageCaption: "Photo: Tobby Matthews / The Ocean Image Bank"
 lang: en
 layout: post
 purpose: news
@@ -11,10 +14,6 @@ tags:
 - community
 title: OBIS is turning 25!
 ---
-
-<img alt="OBIS is turning 25" src="/images/obis25-header.png" style="width: 100%;">
-<i>Photo: Tobby Matthews / The Ocean Image Bank</i>  
-<br><br>
 OBIS is turning 25 years old! To celebrate this milestone, we asked the members of the OBIS Community, "What does OBIS mean to *you*?"
 This page gathers their stories, memories, and wishes for the future. You want to contribute? Click on the "+" sign at the bottom of the board and share your message! You can upload photos, videos, sound, and texts. Your contribution will be visible once validated by the admins. Posts appear in chronological order (newest first).
 <br><br>

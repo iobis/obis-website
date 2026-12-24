@@ -8,11 +8,11 @@ tags:
 - Living Data 2025
 purpose: news
 feed: true
-image: /images/group_LD2025_short.jpeg
+image: /images/group_LD2025_long.jpg
+thumbnail: /images/group_LD2025_short.jpeg
+imageAlt: "The OBIS representatives at Living Data 2025"
+imageCaption: "The OBIS representatives at Living Data 2025. Photo: OBIS"
 ---
-<img alt="The OBIS representatives at Living Data 2025" src="/images/group_LD2025_long.jpg" style="width: 100%;">
-<i>The OBIS representatives at Living Data 2025. Photo: OBIS</i>  
-<br><br>
 Living Data 2025, the first global conference on biodiversity data, took place in Bogotá, Colombia, from 21-24 October 2025\. Co-organized by the Global Biodiversity Information Facility (GBIF), the Biodiversity Information Standards (TDWG), the Group on Earth Observations Biodiversity Observation Network (GEO BON), and OBIS, the event gathered over 1,000 participants, with 750 attending in person and hundreds more online. The conference was a significant milestone for the global biodiversity data community, acting as a platform for strengthening collaborations, highlighting interconnections, and inspiring cooperation. For OBIS, Living Data 2025 was an exceptionally rich and fruitful experience. With two booths—one for OBIS and one for the eDNA Expeditions project, supported by Minderoo Foundation and led by OBIS—alongside more than 15 co-led sessions and numerous presentations, OBIS demonstrated its global influence and significant role on the biodiversity data stage. In this article, we give you a front seat to Living Data 2025 and share five key takeaways from the event. You can click on each session or presentation to watch the corresponding video, when available. 
 
 ## **Takeaway \#1: Data depends on people**

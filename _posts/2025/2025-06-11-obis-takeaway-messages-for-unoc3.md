@@ -2,7 +2,10 @@
 author: OBIS
 excerpt: Discover OBIS’s three key areas to support and advance global ocean action.
 feed: true
-image: /images/unoc3-thumb2.png
+image: /images/05_UNOC-takeaways.jpg
+thumbnail: /images/unoc3-thumb2.png
+imageAlt: "OBIS takeaway messages for UNOC3"
+imageCaption: "Photo: Michele Roux / The Ocean Image Bank"
 lang: en
 layout: post
 purpose: news
@@ -11,11 +14,6 @@ tags:
 - UNOC3
 title: OBIS takeaway messages for UNOC3
 ---
-
-<img alt="OBIS takeaway messages for UNOC3" src="/images/05_UNOC-takeaways.jpg" style="width: 100%;">
-<i>Photo: Michele Roux / The Ocean Image Bank</i>  
-<br><br>
-
 With a community of over 6,000 contributors and more than a million new records added each month, the Ocean Biodiversity Information System (OBIS) is at the forefront of global efforts to monitor marine life. Using cutting-edge tools like environmental DNA and advanced models, the OBIS Community delivers trusted, ready-to-use biodiversity data to support critical conservation goals and evidence-based decisions. At UNOC3, OBIS highlights three key areas to support and advance global ocean action:
 
 ## **Providing trusted data for ocean action**  

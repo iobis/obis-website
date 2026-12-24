@@ -4,7 +4,10 @@ excerpt: Benvenido! We celebrate Panama joining the OBIS Community, marking a mi
   for the country’s role in advancing open marine data, regional cooperation, and
   ocean conservation.
 feed: true
-image: /images/panama-thumb.png
+image: /images/chema-photo-dmSFnlCFWRM-unsplash.jpg
+thumbnail: /images/panama-thumb.png
+imageAlt: "Isla Franklin in Panama’s San Blas archipelago is surrounded by some of the Caribbean’s best-preserved coral reefs, home to sea turtles, tropical fish, and vibrant marine life. Photo: Chema Photo / Unsplash"
+imageCaption: "Isla Franklin in Panama’s San Blas archipelago is surrounded by some of the Caribbean’s best-preserved coral reefs, home to sea turtles, tropical fish, and vibrant marine life. Photo: Chema Photo / Unsplash"
 lang: en
 layout: post
 purpose: news
@@ -15,10 +18,6 @@ tags:
 - Latin Amreica
 title: Connecting Oceans, Connecting Data - Panama Joins OBIS
 ---
-
-<img alt="Isla Franklin in Panama’s San Blas archipelago is surrounded by some of the Caribbean’s best-preserved coral reefs, home to sea turtles, tropical fish, and vibrant marine life. Photo: Chema Photo / Unsplash" src="/images/chema-photo-dmSFnlCFWRM-unsplash.jpg" style="width: 100%;">
-<i>Isla Franklin in Panama’s San Blas archipelago is surrounded by some of the Caribbean’s best-preserved coral reefs, home to sea turtles, tropical fish, and vibrant marine life. Photo: Chema Photo / Unsplash</i>  
-<br><br>
 We are thrilled to welcome Panama as the newest member of the Ocean Biodiversity Information System (OBIS) community. With its strategic location bridging the Atlantic and Pacific Ocean, Panama plays a key role in marine biodiversity and ecological connectivity. In this interview, we speak with Hermelinda Peralta, Manager of the newly certified OBIS Panama Node, about the journey that led to this milestone, Panama's marine data ecosystem, the role of librarians in reshaping it, and how Panama aims to emerge as a driving force for data mobilization in Central America. Her insights shed light on how Panama plans to enhance regional cooperation, open data sharing, and science-based marine conservation.
 <br><br><br><br>
 **OBIS: Congratulations on Panama joining OBIS\! Can you briefly introduce yourself and tell us about your background and future role in the OBIS Panama Node?**

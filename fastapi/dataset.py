@@ -9,12 +9,14 @@ from datetime import datetime
 from urllib.parse import urlsplit
 from lib import (
     api_get,
+    api_unavailable,
     get_statistics,
     get_quality_statistics,
     get_report,
     get_metrics,
     render_jsonld,
     get_dataset_variables,
+    is_uuid,
     process_contacts,
 )
 
@@ -58,15 +60,20 @@ templates.filters["datetimeformat"] = datetimeformat
 
 
 async def get_metadata(dataset_id: str):
+    if not is_uuid(dataset_id):
+        return None
     api_url = f"https://api.obis.org/dataset/{dataset_id}"
     try:
         response_json = await api_get(api_url)
-        dataset = response_json["results"][0]
-        if "contacts" in dataset:
-            dataset["clean_contacts"] = process_contacts(dataset["contacts"])
     except Exception as e:
-        print(e)
+        raise api_unavailable(e)
+
+    if not response_json.get("results"):
         return None
+
+    dataset = response_json["results"][0]
+    if "contacts" in dataset:
+        dataset["clean_contacts"] = process_contacts(dataset["contacts"])
     return dataset
 
 
@@ -213,6 +220,8 @@ async def get_alternate_identifiers(dataset_id: str):
 
 
 async def get_blacklist(dataset_id: str):
+    if not is_uuid(dataset_id):
+        return None
     api_url = f"https://api.obis.org/dataset/blacklist/{dataset_id}"
     try:
         print(api_url)
