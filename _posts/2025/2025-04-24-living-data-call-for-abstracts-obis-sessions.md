@@ -2,7 +2,9 @@
 author: OBIS
 excerpt: Pick your sessions, submit your abstracts! Deadline 25.5.25
 feed: true
-image: /images/obis-sess-callforabs.png
+image: /images/LV25_header.jpg
+thumbnail: /images/obis-sess-callforabs.png
+imageAlt: "Call for sessions Living Data 2025"
 lang: en
 layout: post
 purpose: news
@@ -14,10 +16,6 @@ tags:
 - Policy
 title: All the OBIS-related sessions at Living Data 2025 at a glance!
 ---
-
-<img alt="Call for sessions Living Data 2025" src="/images/LV25_header.jpg" style="width: 100%;">
-<i></i>  
-<br><br>
 Submit your abstract and join OBIS. TDWG, GEO BON and GBIF at the Living Data 2025 conference in Bogotá and online on 21-24 October 2025\. We have gathered below all the OBIS-related sessions programmed at the conference. Don’t miss this fantastic opportunity to raise topics of interest and join the conversation to make your voice heard. 
 
 The proposed sessions list covers a huge variety of topics, from highly technical presentations on advancing biodiversity data standards to experience-sharing discussions and conversations on data actionability for science-to-policy interfaces. Pick yours, and dive into your favourite topics. 

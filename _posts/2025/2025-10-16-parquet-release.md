@@ -11,13 +11,10 @@ tags:
 - tutorial
 purpose: news
 feed: true
-image: /images/thumbnails/parquet-thumb.png
+image: /images/nenad-novakovic-mHX5e1gFQVo-unsplash.jpg
+thumbnail: /images/thumbnails/parquet-thumb.png
+imageCaption: "Image: Nenad Novaković / Unsplash"
 ---
-
-<img alt="" src="/images/nenad-novakovic-mHX5e1gFQVo-unsplash.jpg" style="width: 100%;">
-<i>Image: Nenad Novaković / Unsplash</i>  
-<br><br>
-
 OBIS has released new data products in **Parquet format**, including the [**speciesgrids**](https://github.com/iobis/speciesgrids), and the full OBIS occurrence dataset, which is now widely accessible through the [**AWS Open Data Program**](https://aws.amazon.com/opendata/). This release marks a significant step forward in how OBIS data can be accessed and analyzed.  
 The speciesgrids are global maps that summarize species distributions, integrating marine data from OBIS and GBIF—two of the world’s major global biodiversity platforms—across a high-resolution global spatial grid. These maps make it easier to visualize and analyze large-scale patterns in species distributions.
 

@@ -3,7 +3,10 @@ author: OBIS
 excerpt: Explore how Norway is transforming its national marine biodiversity data
   landscape by joining OBIS!
 feed: true
-image: /images/norway-thumb.png
+image: /images/sortland.jpg
+thumbnail: /images/norway-thumb.png
+imageAlt: "A view of the Vesterålen archipelago, Norway"
+imageCaption: "A view of the Vesterålen archipelago, Norway. Photo: Pascal Debrunner / Unsplash"
 lang: en
 layout: post
 purpose: news
@@ -13,11 +16,6 @@ tags:
 - GBIF
 title: Norway joins OBIS - Integrated data for a sustainable future
 ---
-
-<img alt="A view of the Vesterålen archipelago, Norway" src="/images/sortland.jpg" style="width: 100%;">
-<i>A view of the Vesterålen archipelago, Norway. Photo: Pascal Debrunner / Unsplash</i>  
-
-<br><br>
 With over 100,000 kilometres of coastline and large parts of its national economy depending on the sea, Norway has historical, cultural and financial connections to the ocean. Ocean biodiversity monitoring is crucial for Norway to maintain the abundance and stability of its marine resources. In December 2024, Norway joined OBIS. We discussed the move with Andreas Altenburger, Associate Professor at the UiT the Arctic University of Norway; Dag Endressen, GBIF Node Manager, University of Oslo; Katrine Kongshavn, Head Engineer, University of Bergen; and Vanessa Pitusi, Zoological Collection Manager at the Arctic University Museum of Norway, to learn more about the changes, benefits and impact brought by OBIS on the Norwegian marine biodiversity monitoring landscape.
 
 

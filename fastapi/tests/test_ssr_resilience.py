@@ -23,7 +23,7 @@ import taxon as taxon_mod
 
 pytestmark = pytest.mark.asyncio
 
-DATASET_ID = "test-dataset-id"
+DATASET_ID = "8f1c0b5e-2f0c-4f0e-9a53-0d6a3c1b7e42"
 DATASET_TITLE = "Test Dataset Title"
 
 
@@ -124,8 +124,9 @@ async def test_timeout_fail_fast(client, monkeypatch):
     resp = await client.get(f"/dataset/{DATASET_ID}")
     elapsed = time.perf_counter() - start
 
-    assert resp.status_code == 200
-    assert "Dataset not found" in resp.text or DATASET_ID in resp.text
+    assert resp.status_code == 503
+    assert resp.headers["retry-after"] == "60"
+    assert "Dataset not found" not in resp.text
     assert elapsed < 1.0, f"took {elapsed:.3f}s; expected fail-fast within ~1s"
 
 

@@ -3,7 +3,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from jinja2 import Environment, FileSystemLoader
 from datetime import datetime
-from lib import api_get, get_metrics, get_statistics
+from lib import api_get, api_unavailable, get_metrics, get_statistics
 
 
 router = APIRouter()
@@ -25,12 +25,12 @@ async def get_area(area_id: int):
     api_url = f"https://api.obis.org/area/{area_id}"
     try:
         data = await api_get(api_url)
-        if not data.get("results"):
-            return None
-        return data["results"][0]
     except Exception as e:
-        print(e)
+        raise api_unavailable(e)
+
+    if not data.get("results"):
         return None
+    return data["results"][0]
 
 
 @router.get("/{area_id}/metrics", response_class=JSONResponse)

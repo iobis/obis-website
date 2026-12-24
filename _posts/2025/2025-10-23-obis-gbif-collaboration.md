@@ -9,11 +9,11 @@ tags:
 - Joint Strategy for Marine Biodiversity Data
 purpose: news
 feed: true
-image: /images/thumbnails/DSCF1615_thumb.jpg
+image: /images/OBIS-GBIF_article.jpg
+thumbnail: /images/thumbnails/DSCF1615_thumb.jpg
+imageAlt: "The OBIS-GBIF joint forces!"
+imageCaption: "The OBIS-GBIF joint forces at Living Data 2025! Photo: Living Data 2025"
 ---
-<img alt="The OBIS-GBIF joint forces!" src="/images/OBIS-GBIF_article.jpg" style="width: 100%;">
-<i>The OBIS-GBIF joint forces at Living Data 2025! Photo: Living Data 2025</i>  
-<br><br>
 At Datos Vivos/Living Data 2025 in Bogota, Colombia, The Ocean Biodiversity Information System (OBIS,  under the Intergovernmental Oceanographic Commission (IOC) of UNESCO) and the Global Biodiversity Information Facility (GBIF) have renewed their partnership, signing a Letter of Agreement and reconfirming their [**Joint Strategy for Marine Biodiversity Data (2025–2030)**](https://obis.org/2024/05/28/obis-gbif-partnership-ren/). This agreement supports their joint commitment to make marine biodiversity data more interoperable, accessible, and actionable for science and decision-making, from local to global scales. The cooperation between OBIS and GBIF originated over two decades ago. OBIS has been an associate member of GBIF since 2001, under the Census of Marine Life. OBIS and GBIF signed a first Letter of Agreement in 2014, and under this second renewal will continue to align efforts in two key areas: **technical cooperation** as well as **community and capacity development**. 
 
 “OBIS is delighted to renew its commitment to working alongside GBIF,” said **Dan Lear**, OBIS Co-Chair. “Our two organisations share a vision of ensuring free and globally open access to high-quality marine biodiversity data to advance science, support evidence-based decision-making and management for the benefit of all. This renewed agreement paves the way for closer collaboration, shared capacity development, and greater data availability.”

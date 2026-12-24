@@ -4,7 +4,10 @@ excerpt: As one of the world's megadiverse countries, Brazil has a crucial role 
   biodiversity data collection in all realms. Discover how the OBIS Brazil Node aims
   to contribute!
 feed: true
-image: /images/brazil2-thumb.png
+image: /images/obis_brazil.jpg
+thumbnail: /images/brazil2-thumb.png
+imageAlt: "Dolphins swimming in Canal da Sela Ginete, Atol das Rocas, Brazil"
+imageCaption: "Dolphins swimming in Canal da Sela Ginete, Atol das Rocas, Brazil. Photo: The Ocean Agency / The Ocean Image Bank"
 lang: en
 layout: post
 purpose: news
@@ -14,12 +17,6 @@ tags:
 - Brazil
 title: OBIS Brazil - Unleashing the data potential of a marine megadiverse country
 ---
-
-<img alt="Dolphins swimming in Canal da Sela Ginete, Atol das Rocas, Brazil" src="/images/obis_brazil.jpg" style="width: 100%;">
-<i>Dolphins swimming in Canal da Sela Ginete, Atol das Rocas, Brazil. Photo: The Ocean Agency / The Ocean Image Bank</i>  
-<br><br>
-
-
 As one of the world's megadiverse countries, Brazil has a crucial role in biodiversity data collection in all realms. After a short interruption due to internal reorganization, the OBIS Brazil Node is back in operation. Hosted by the SiBBr, the Brazilian Biodiversity Information System, the renewed OBIS Node aims to improve marine biodiversity data coverage in the region, focusing, among other things, on gap-filling and the possibility of integrating local and Indigenous knowledge into available datasets. This programme was so exciting we had to discuss it with Clara Baringo Fonseca and Keila Juarez, the two managers of the OBIS Brazil Node.
 
 Historically, marine data collection in Brazil has always trailed behind observations of terrestrial ecosystems. "For a long time, Brazil's main biodiversity strategy was focused on terrestrial ecosystem observations," says Clara Baringo Fonseca. She explains that due to a long-term combination of limited available resources and socio-economic factors, there is a quality, quantity and coverage gap between ocean and terrestrial biodiversity observations in the country. This national context was reflected in the history of the OBIS Brazil Node, which started in the early 2000s under the Center for Marine Biology of the University of São Paulo by Fabio Lang da Silveira and Rubens M. Lopes but after several years of remaining dormant revived again in 2019 under the Long-term Ecological Research Program Coastal Habitats programme of the Federal University of Espírito Santo (PELD-HCES) and was managed by Ana Carolina Mazzuco. The OBIS Brazil Node at that time concentrated on filling precise, topical, but crucial biodiversity data gaps, such as seafloor ecosystem variations. At the end of 2024, after a short idling transition period, the OBIS Brazil Node moved to be hosted by the SiBBr. "This was not a take-over; it was a natural continuation," explains Clara Baringo Fonseca. "We were already contributing to the Global Biodiversity Information Facility (GBIF) as a Node and using the common OBIS-GBIF IPT. When we were offered the opportunity to become the OBIS Brazil Node, we naturally accepted it\!"
