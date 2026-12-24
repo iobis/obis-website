@@ -2,7 +2,7 @@ from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from jinja2 import Environment, FileSystemLoader
-from lib import api_get
+from lib import api_get, api_unavailable
 
 
 router = APIRouter()
@@ -15,22 +15,23 @@ async def occurrence(request: Request, occurrence_id: str):
     url = f"https://api.obis.org/occurrence/{occurrence_id}?mof=true&dna=true&dropped=include"
     try:
         data = await api_get(url)
-        if not data.get("results"):
-            raise HTTPException(status_code=404, detail=f"Occurrence {url} not found")
-        occurrence = data["results"][0]
-
-        occurrence_block = templates.get_template("occurrence.html").render(
-            occurrence=occurrence
-        )
-
-        return shell_templates.TemplateResponse(
-            request=request,
-            name="portal/index.html",
-            context={
-                "title": occurrence["id"],
-                "content": occurrence_block
-            }
-        )
     except Exception as e:
-        print(e)
+        raise api_unavailable(e)
+
+    if not data.get("results"):
         raise HTTPException(status_code=404, detail=f"Occurrence {url} not found")
+
+    occurrence = data["results"][0]
+
+    occurrence_block = templates.get_template("occurrence.html").render(
+        occurrence=occurrence
+    )
+
+    return shell_templates.TemplateResponse(
+        request=request,
+        name="portal/index.html",
+        context={
+            "title": occurrence["id"],
+            "content": occurrence_block
+        }
+    )

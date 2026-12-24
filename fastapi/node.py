@@ -3,7 +3,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from jinja2 import Environment, FileSystemLoader
 import asyncio
-from lib import api_get, get_quality_statistics, get_statistics, process_contacts
+from lib import api_get, api_unavailable, get_quality_statistics, get_statistics, is_uuid, process_contacts
 
 router = APIRouter()
 
@@ -35,15 +35,21 @@ def filter_node_contacts(contacts, node_id: str):
 @router.get("/{node_id}", response_class=HTMLResponse)
 async def node_page(request: Request, node_id: str):
 
+    if not is_uuid(node_id):
+        raise HTTPException(status_code=404, detail="Node not found")
+
     api_url = f"https://api.obis.org/node/{node_id}"
     try:
         response_json = await api_get(api_url)
-        node = response_json["results"][0]
-        node["contacts"] = filter_node_contacts(node.get("contacts") or [], node_id)
-        node["clean_contacts"] = process_contacts(node["contacts"])
     except Exception as e:
-        print(e)
+        raise api_unavailable(e)
+
+    if not response_json.get("results"):
         raise HTTPException(status_code=404, detail="Node not found")
+
+    node = response_json["results"][0]
+    node["contacts"] = filter_node_contacts(node.get("contacts") or [], node_id)
+    node["clean_contacts"] = process_contacts(node["contacts"])
 
     statistics, quality_statistics = await asyncio.gather(
         get_statistics({
