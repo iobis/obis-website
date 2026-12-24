@@ -1,5 +1,7 @@
 import httpx
+from fastapi import HTTPException
 import urllib
+import uuid
 import json
 import re
 
@@ -11,6 +13,29 @@ async def api_get(url: str, **kwargs):
         response = await client.get(url, **kwargs)
         response.raise_for_status()
         return response.json()
+
+
+def api_unavailable(error):
+    """503 for a failed API request, so that an outage is not reported as a missing page.
+
+    The API returns 200 with empty results for unknown records. Its own failures
+    can surface as a 404, so any error status counts as unavailable.
+    """
+    print(f"API request failed: {error!r}")
+    return HTTPException(
+        status_code=503,
+        detail="OBIS is temporarily unable to load this page. Please try again in a moment.",
+        headers={"Retry-After": "60"},
+    )
+
+
+def is_uuid(value):
+    """False for malformed ids, which the API answers with an error instead of no results."""
+    try:
+        uuid.UUID(value)
+    except ValueError:
+        return False
+    return True
 
 
 def process_contacts(contacts):
