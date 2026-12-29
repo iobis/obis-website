@@ -401,7 +401,7 @@ section {
 }
 
 .tool-card-links > * + * {
-    margin-top: 0.5rem;
+    margin-top: 0.125rem;
 }
 
 .tool-card-links a:hover,
