@@ -53,8 +53,14 @@
   image: "/images/tools/r-package.jpg"
   description: "Work with OBIS data directly in R. Download occurrences and measurements, build species checklists for an area or a group, and map the results."
 
+- title: "OBIS Python package (pyobis)"
+  url: "https://iobis.github.io/pyobis/"
+  guide: "https://github.com/iobis/pyobis/tree/main/notebooks"
+  image: "/images/tools/python-package.jpg"
+  description: "Work with OBIS data directly in Python. Search occurrences, datasets and Nodes, build species checklists, and analyze the results with pandas."
+
 - title: "OBIS Products Catalog"
   url: "https://products.obis.org/"
   guide: "https://products.obis.org/docs/searching/"
   image: "/images/tools/products-catalog.jpg"
-  description: "Browse software, datasets, models and publications built on OBIS data, including the robis and pyobis packages for R and Python."
+  description: "Browse software, datasets, models and publications built on OBIS data."
