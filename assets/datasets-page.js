@@ -89,7 +89,10 @@
       datasets.forEach(dataset => shown.add(dataset.id));
       appendDatasetCards(cards, datasets, { showUsage: true });
 
-      if (!browsing) status.textContent = summary(data.total);
+      if (!browsing) {
+        status.textContent = summary(data.total);
+        status.hidden = false;
+      }
 
       skip += PAGE_SIZE;
       // The total of /dataset/published is only the size of the page
