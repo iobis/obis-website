@@ -396,6 +396,15 @@ section {
     padding-top: 0.75rem;
 }
 
+.dataset-card-detailed .card-title {
+    margin-bottom: 1.25rem;
+}
+
+.dataset-card-detailed .dataset-card-more {
+    padding-top: 1.5rem;
+    padding-bottom: 0.75rem;
+}
+
 /* Cards on /data/tools */
 .tool-card .card-body {
     padding-bottom: 46px;
