@@ -34,7 +34,7 @@
   image: "/images/tools/search.jpg"
   description: "Look up a species, dataset, area or country. Each has its own page, with a map and statistics on the records available in OBIS."
 
-- title: "eDNA Expeditions Dashboard 2022-2024"
+- title: "eDNA Expeditions Dashboard 2022‑2024"
   url: "https://shiny.obis.org/edna-dashboard/"
   target: "_blank"
   image: "/images/tools/edna-expeditions-dashboard.jpg"
