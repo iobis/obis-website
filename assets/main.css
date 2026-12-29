@@ -391,6 +391,11 @@ section {
     overflow: hidden;
 }
 
+.dataset-card-more {
+    margin-top: auto;
+    padding-top: 0.75rem;
+}
+
 /* Cards on /data/tools */
 .tool-card .card-body {
     padding-bottom: 46px;

@@ -25,6 +25,13 @@
   const more = document.getElementById("datasets-more");
   const params = new URLSearchParams(location.search);
 
+  const keyword = (params.get("q") || "").trim();
+  const query = keyword ? new URLSearchParams({ q: keyword }) : apiFilters();
+  const browsing = query.toString() === "";
+  const lists = browsing ? ["dataset/published", "dataset"] : [keyword ? "dataset/search2" : "dataset"];
+  const shown = new Set();
+  let skip = 0;
+
   async function getJSON(path) {
     const response = await fetch(`${API}/${path}`);
     if (!response.ok) throw new Error(`${path}: ${response.status}`);
@@ -46,11 +53,12 @@
       addOptions(group, areas.results.filter(area => area.type === type));
       form.areaid.append(group);
     });
-    restoreFilters();
+    restoreFields([form.nodeid, form.areaid]);
   }
 
-  function restoreFilters() {
-    document.querySelectorAll("form [name]").forEach(field => {
+  // Show the search or the filters of the URL in the forms
+  function restoreFields(fields) {
+    fields.forEach(field => {
       if (params.has(field.name)) field.value = params.get(field.name);
     });
   }
@@ -64,13 +72,6 @@
     if (params.get("to")) filters.set("enddate", `${params.get("to")}-12-31`);
     return filters;
   }
-
-  const keyword = (params.get("q") || "").trim();
-  const query = keyword ? new URLSearchParams({ q: keyword }) : apiFilters();
-  const browsing = query.toString() === "";
-  const lists = browsing ? ["dataset/published", "dataset"] : [keyword ? "dataset/search2" : "dataset"];
-  const shown = new Set();
-  let skip = 0;
 
   function summary(total) {
     const matching = keyword ? ` matching “${keyword}”` : "";
@@ -87,7 +88,7 @@
       const data = await getJSON(`${lists[0]}?${query}`);
       const datasets = data.results.filter(dataset => !shown.has(dataset.id));
       datasets.forEach(dataset => shown.add(dataset.id));
-      appendDatasetCards(cards, datasets, { showUsage: true });
+      appendDatasetCards(cards, datasets, true);
 
       if (!browsing) {
         status.textContent = summary(data.total);
@@ -121,7 +122,7 @@
     });
   });
 
-  restoreFilters();
+  restoreFields(document.querySelectorAll("form [name]"));
   loadFilters().catch(error => console.error("Error loading filters:", error));
   observer.observe(more);
 })();
