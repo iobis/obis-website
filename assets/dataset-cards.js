@@ -1,4 +1,5 @@
 // Dataset cards, shared by the home page (Recent datasets) and /data/datasets.
+// The detailed cards of /data/datasets also show the records and downloads.
 
 function htmlToText(html) {
   return new DOMParser().parseFromString(html || "", "text/html").body.textContent;
@@ -26,7 +27,11 @@ function datasetUsage(dataset) {
   return `${count(records, "record")} · ${count(downloads, "download")}`;
 }
 
-function datasetCard(dataset, showUsage) {
+function datasetCard(dataset, detailed) {
+  const published = dataset.published ? formatDate(dataset.published) : "";
+  const details = detailed
+    ? datasetUsage(dataset) + (published && `<br>Published on ${published}`)
+    : published;
   const url = `/dataset/${dataset.id}`;
   const badges = (dataset.nodes || [])
     .map(node => `<a href="/node/${node.id}"><span class="badge tag">${escapeHtml(node.name)}</span></a>`)
@@ -34,10 +39,10 @@ function datasetCard(dataset, showUsage) {
 
   return `
     <div class="col">
-      <div class="card dataset-card h-100 border-0">
+      <div class="card dataset-card${detailed ? " dataset-card-detailed" : ""} h-100 border-0">
         <div class="card-body d-flex flex-column">
           <h5 class="card-title"><a href="${url}">${escapeHtml(htmlToText(dataset.title))}</a></h5>
-          <p class="card-text">${dataset.published ? formatDate(dataset.published) : ""}${showUsage ? `<br>${datasetUsage(dataset)}` : ""}</p>
+          <p class="card-text">${details}</p>
           ${badges ? `<p>${badges}</p>` : ""}
           <a href="${url}" class="text-reset text-decoration-none">
             <p class="card-text dataset-card-abstract">${escapeHtml(htmlToText(dataset.abstract))}</p>
@@ -50,6 +55,6 @@ function datasetCard(dataset, showUsage) {
     </div>`;
 }
 
-function appendDatasetCards(container, datasets, showUsage = false) {
-  container.insertAdjacentHTML("beforeend", datasets.map(dataset => datasetCard(dataset, showUsage)).join(""));
+function appendDatasetCards(container, datasets, detailed = false) {
+  container.insertAdjacentHTML("beforeend", datasets.map(dataset => datasetCard(dataset, detailed)).join(""));
 }
