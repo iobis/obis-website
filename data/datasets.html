@@ -3,10 +3,10 @@ layout: default
 title: OBIS datasets
 ---
 
-<section class="section-light section-dense">
+<section class="section-light datasets-hero">
   <div class="container">
     <h1>{{ page.title }}</h1>
-    <p>OBIS brings together {{ site.data.statistics.datasets | number_with_delimiter }} datasets shared by institutions around the world. Browse the most recent ones, or filter them by OBIS Node, region, type of data and year of observation. Looking for a specific dataset? <a href="/search?entity=dataset">Search by title or keyword</a>.</p>
+    <p>This page features the most recent OBIS datasets. You can browse them or filter them by Node, region, type of data and year of observation. Looking for a specific dataset? Try our <a href="/search?entity=dataset">cross-database search by title or keyword</a>.</p>
 
     <form id="dataset-filters" class="row g-3 align-items-end mt-2">
       <div class="col-md-6 col-lg-3">
@@ -43,9 +43,9 @@ title: OBIS datasets
 
 <section class="section-highlight section-dense">
   <div class="container">
-    <p id="datasets-status" role="status">Loading datasets…</p>
+    <p id="datasets-status" role="status">Most recently published datasets</p>
     <div id="datasets" class="row row-cols-1 row-cols-md-3 g-4"></div>
-    <nav id="datasets-pagination" class="d-flex justify-content-center gap-4 mt-5" aria-label="Pages"></nav>
+    <p id="datasets-more" class="text-center mt-5 mb-0">Loading datasets…</p>
   </div>
 </section>
 

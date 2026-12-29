@@ -50,6 +50,6 @@ function datasetCard(dataset, showUsage) {
     </div>`;
 }
 
-function renderDatasetCards(container, datasets, { showUsage = false } = {}) {
-  container.innerHTML = datasets.map(dataset => datasetCard(dataset, showUsage)).join("");
+function appendDatasetCards(container, datasets, { showUsage = false } = {}) {
+  container.insertAdjacentHTML("beforeend", datasets.map(dataset => datasetCard(dataset, showUsage)).join(""));
 }

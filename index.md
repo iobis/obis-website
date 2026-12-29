@@ -163,7 +163,7 @@ async function loadRecentDatasets() {
   try {
     const response = await fetch("https://api.obis.org/dataset/published?size=6");
     const data = await response.json();
-    renderDatasetCards(document.getElementById("datasets"), data.results);
+    appendDatasetCards(document.getElementById("datasets"), data.results);
   } catch (error) {
     console.error("Error loading datasets:", error);
   }

@@ -1,11 +1,13 @@
-// /data/datasets: filters, cards and pagination. The filters are a plain GET
-// form, so every view has its own URL that can be shared or bookmarked.
+// /data/datasets: filters, and cards that load as the visitor scrolls. The filters
+// are a plain GET form, so every view has its own URL that can be shared.
 //
 // The API has two lists: /dataset/published is sorted by publication date but
-// ignores filters; /dataset accepts filters but always puts the largest first.
-(async function () {
+// ignores filters and is incomplete; /dataset accepts filters but always puts the
+// largest first. Without filters, the page goes through the first list, then
+// through the second for the datasets that were not in the first.
+(function () {
   const API = "https://api.obis.org";
-  const PAGE_SIZE = 12;
+  const PAGE_SIZE = 24;
   const AREA_GROUPS = [
     ["obis", "Countries and territories"],
     ["abnj", "High seas (ABNJ)"],
@@ -16,9 +18,8 @@
   const form = document.getElementById("dataset-filters");
   const status = document.getElementById("datasets-status");
   const cards = document.getElementById("datasets");
-  const pagination = document.getElementById("datasets-pagination");
+  const more = document.getElementById("datasets-more");
   const params = new URLSearchParams(location.search);
-  const page = Math.max(1, parseInt(params.get("page"), 10) || 1);
 
   async function getJSON(path) {
     const response = await fetch(`${API}/${path}`);
@@ -60,35 +61,46 @@
     return filters;
   }
 
-  function pageLink(number, label) {
-    const target = new URLSearchParams(params);
-    target.set("page", number);
-    return `<a class="usecase-read-more" href="?${escapeHtml(target.toString())}"><strong>${label}</strong></a>`;
-  }
+  const query = apiFilters();
+  const filtered = query.toString() !== "";
+  const lists = filtered ? ["dataset"] : ["dataset/published", "dataset"];
+  const shown = new Set();
+  let skip = 0;
 
-  async function loadDatasets() {
-    const query = apiFilters();
-    const filtered = query.toString() !== "";
-    query.set("size", PAGE_SIZE);
-    query.set("skip", (page - 1) * PAGE_SIZE);
-    const data = await getJSON(`${filtered ? "dataset" : "dataset/published"}?${query}`);
+  async function loadMore() {
+    observer.unobserve(more);
+    try {
+      query.set("size", PAGE_SIZE);
+      query.set("skip", skip);
+      const data = await getJSON(`${lists[0]}?${query}`);
+      const datasets = data.results.filter(dataset => !shown.has(dataset.id));
+      datasets.forEach(dataset => shown.add(dataset.id));
+      appendDatasetCards(cards, datasets, { showUsage: true });
 
-    renderDatasetCards(cards, data.results, { showUsage: true });
-    if (!data.results.length) {
-      status.textContent = "No datasets found.";
-    } else if (filtered) {
-      status.textContent = `${data.total.toLocaleString("en-US")} dataset${data.total === 1 ? "" : "s"}, largest first`;
-    } else {
-      status.textContent = "Most recently published datasets";
+      if (filtered) {
+        status.textContent = data.total
+          ? `${data.total.toLocaleString("en-US")} dataset${data.total === 1 ? "" : "s"}, largest first`
+          : "No datasets found.";
+      }
+
+      skip += PAGE_SIZE;
+      if (data.results.length < PAGE_SIZE) {
+        lists.shift();
+        skip = 0;
+      }
+      more.hidden = !lists.length;
+      // Observing again loads the next datasets straight away if there is still room
+      if (lists.length) observer.observe(more);
+    } catch (error) {
+      console.error("Error loading datasets:", error);
+      more.textContent = "The datasets could not be loaded. Please try again later.";
     }
-
-    const hasNext = filtered ? page * PAGE_SIZE < data.total : data.results.length === PAGE_SIZE;
-    pagination.innerHTML = [
-      page > 1 ? pageLink(page - 1, "‹ Previous") : "",
-      page > 1 || hasNext ? `<span>Page ${page}${filtered ? ` of ${Math.ceil(data.total / PAGE_SIZE)}` : ""}</span>` : "",
-      hasNext ? pageLink(page + 1, "Next ›") : ""
-    ].join("");
   }
+
+  const observer = new IntersectionObserver(
+    entries => entries.some(entry => entry.isIntersecting) && loadMore(),
+    { rootMargin: "600px" }
+  );
 
   // Leave empty filters out of the URL
   form.addEventListener("formdata", event => {
@@ -99,8 +111,5 @@
 
   restoreFilters();
   loadFilters().catch(error => console.error("Error loading filters:", error));
-  loadDatasets().catch(error => {
-    console.error("Error loading datasets:", error);
-    status.textContent = "The datasets could not be loaded. Please try again later.";
-  });
+  observer.observe(more);
 })();
