@@ -1,0 +1,20 @@
+{%- comment -%}
+  Cards for the tools listed in _data/tools.yml, in the same layout as the news
+  cards. The title link is stretched over the whole card, so the snapshot and
+  the text are clickable too.
+{%- endcomment -%}
+<div class="row row-cols-1 row-cols-md-3 gx-4 gy-5">
+    {% for tool in site.data.tools %}
+    <div class="col">
+      <div class="card card-blank">
+        <div class="card-img-top tool-card-image">
+          <img src="{{ tool.image }}" alt="">
+        </div>
+        <div class="card-body">
+          <h5 class="card-title mb-0"><a href="{{ tool.url }}" class="stretched-link"{% if tool.target %} target="{{ tool.target }}" rel="noopener"{% endif %}>{{ tool.title }}</a></h5>
+          <p class="card-text mt-2">{{ tool.description }}</p>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+</div>

@@ -375,6 +375,20 @@ section {
 .card-img-top, .card-img-top img {
 }
 
+/* Snapshot of a tool on /data/tools: a thin border, because most tools have a white background */
+.tool-card-image {
+    height: 200px;
+    border: 1px solid #dee2e6;
+    overflow: hidden;
+}
+
+.tool-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+}
+
 .section-light .card {
     background-color: var(--light-grey);
     border: 0px;
