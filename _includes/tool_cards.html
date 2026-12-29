@@ -14,13 +14,13 @@
         <div class="card-body d-flex flex-column">
           <h5 class="card-title"><a href="{{ tool.url }}" class="stretched-link"{% if tool.target %} target="{{ tool.target }}" rel="noopener"{% endif %}>{{ tool.title }}</a></h5>
           <p class="card-text">{{ tool.description }}</p>
-          <div class="mt-auto"><strong>{{ tool.cta }} ›</strong></div>
+          <div class="mt-auto"><strong>{{ tool.cta }}&nbsp;›</strong></div>
           {%- assign guide_label = tool.cta | replace_first: "Explore", "Learn how to use" %}
           <div class="tool-card-guide">
             {%- if tool.guide %}
-            <a href="{{ tool.guide }}" target="_blank" rel="noopener"><strong>{{ guide_label }} ›</strong></a>
+            <a href="{{ tool.guide }}" target="_blank" rel="noopener"><strong>{{ guide_label }}&nbsp;›</strong></a>
             {%- else %}
-            <span class="disabled" aria-disabled="true" title="Coming soon"><strong>{{ guide_label }} ›</strong><span class="visually-hidden"> (coming soon)</span></span>
+            <span class="disabled" aria-disabled="true" title="Coming soon"><strong>{{ guide_label }}&nbsp;›</strong><span class="visually-hidden"> (coming soon)</span></span>
             {%- endif %}
           </div>
         </div>
