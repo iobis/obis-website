@@ -109,6 +109,8 @@ menu:
       url: "/community/community-heroes-awards"
     - title: "Coordination Groups"
       url: "/community/coordinationgroups"
+    - title: "OBIS community datasets reports"
+      url: "/resources/reports"
     - title: "Discourse"
       url: "https://obis.discourse.group/"
       target: "_blank"
@@ -143,8 +145,6 @@ menu:
       coming_soon: true
     - title: "OBIS data visualization tools"
       coming_soon: true
-    - title: "OBIS reports"
-      url: "/resources/reports"
   - title: "Contribute"
     description: "Explore ways to contribute to OBIS."
     subitems:

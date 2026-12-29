@@ -1,6 +1,6 @@
 ---
 layout: page
-title: OBIS reports
+title: OBIS community datasets reports
 ---
 
 <div class="container">

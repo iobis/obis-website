@@ -1,4 +1,4 @@
-# Reports shown on the "OBIS reports" page (/resources/reports), in this order.
+# Reports shown on the "OBIS community datasets reports" page (/resources/reports), in this order.
 # image: a snapshot of the report itself, 1000 x 500 px, in /images/reports.
 - title: "New datasets by OBIS Node"
   url: "https://obis-reports.s3.us-east-1.amazonaws.com/new-datasets-by-node.html"
