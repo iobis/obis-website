@@ -6,7 +6,17 @@ title: OBIS datasets
 <section class="section-light datasets-hero">
   <div class="container">
     <h1>{{ page.title }}</h1>
-    <p>This page features the most recent OBIS datasets. You can browse them or filter them by Node, region, type of data and year of observation.<br>Looking for a specific dataset? Try our <a href="/search?entity=dataset">cross-database search by title or keyword</a>.</p>
+    <p>This page features the most recent OBIS datasets. You can browse them, search them by title or keyword, or filter them by Node, region, type of data and year of observation.</p>
+
+    <form class="row g-3 align-items-end mt-2">
+      <div class="col-md-8 col-lg-6">
+        <label for="q" class="form-label">Title or keyword</label>
+        <input id="q" name="q" type="search" required class="form-control">
+      </div>
+      <div class="col-md-4">
+        <button type="submit" class="btn btn-primary">Search</button>
+      </div>
+    </form>
 
     <form id="dataset-filters" class="row g-3 align-items-end mt-2">
       <div class="col-md-6 col-lg-3">
