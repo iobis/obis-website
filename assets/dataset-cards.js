@@ -11,7 +11,7 @@ function escapeHtml(text) {
 }
 
 function formatDate(isoString) {
-  return new Date(isoString).toLocaleString(undefined, {
+  return new Date(isoString).toLocaleDateString("en-GB", {
     year: "numeric",
     month: "long",
     day: "numeric"
@@ -42,7 +42,7 @@ function datasetCard(dataset, showUsage) {
           <a href="${url}" class="text-reset text-decoration-none">
             <p class="card-text dataset-card-abstract">${escapeHtml(htmlToText(dataset.abstract))}</p>
           </a>
-          <div class="mt-auto" style="padding-top: 0.75rem;">
+          <div class="dataset-card-more">
             <a href="${url}" class="usecase-read-more"><strong>Read more ›</strong></a>
           </div>
         </div>
@@ -50,6 +50,6 @@ function datasetCard(dataset, showUsage) {
     </div>`;
 }
 
-function appendDatasetCards(container, datasets, { showUsage = false } = {}) {
+function appendDatasetCards(container, datasets, showUsage = false) {
   container.insertAdjacentHTML("beforeend", datasets.map(dataset => datasetCard(dataset, showUsage)).join(""));
 }

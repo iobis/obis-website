@@ -375,12 +375,6 @@ section {
 .card-img-top, .card-img-top img {
 }
 
-/* Title and filters on /data/datasets */
-.datasets-hero {
-    padding-top: calc(3rem + 50px);
-    padding-bottom: calc(3rem + 50px);
-}
-
 /* Dataset cards on the home page and /data/datasets */
 .dataset-card {
     transition: background-color 0.2s ease;
@@ -395,6 +389,11 @@ section {
     -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
     overflow: hidden;
+}
+
+.dataset-card-more {
+    margin-top: auto;
+    padding-top: 0.75rem;
 }
 
 /* Cards on /data/tools */

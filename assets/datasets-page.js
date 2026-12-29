@@ -1,10 +1,14 @@
-// /data/datasets: filters, and cards that load as the visitor scrolls. The filters
-// are a plain GET form, so every view has its own URL that can be shared.
+// /data/datasets: keyword search, filters, and cards that load as the visitor
+// scrolls. The search and the filters are two plain GET forms: every view has its
+// own URL that can be shared, and using one form clears the other, as the API
+// cannot combine a keyword with filters.
 //
-// The API has two lists: /dataset/published is sorted by publication date but
-// ignores filters and is incomplete; /dataset accepts filters but always puts the
-// largest first. Without filters, the page goes through the first list, then
-// through the second for the datasets that were not in the first.
+// The API has three lists:
+// - /dataset/search2: keyword search, ignores filters
+// - /dataset: accepts filters, always puts the largest first
+// - /dataset/published: sorted by publication date, ignores filters, incomplete
+// Without keyword or filters, the page goes through /dataset/published, then
+// through /dataset for the datasets that were not in the first list.
 (function () {
   const API = "https://api.obis.org";
   const PAGE_SIZE = 24;
@@ -20,6 +24,13 @@
   const cards = document.getElementById("datasets");
   const more = document.getElementById("datasets-more");
   const params = new URLSearchParams(location.search);
+
+  const keyword = (params.get("q") || "").trim();
+  const query = keyword ? new URLSearchParams({ q: keyword }) : apiFilters();
+  const browsing = query.toString() === "";
+  const lists = browsing ? ["dataset/published", "dataset"] : [keyword ? "dataset/search2" : "dataset"];
+  const shown = new Set();
+  let skip = 0;
 
   async function getJSON(path) {
     const response = await fetch(`${API}/${path}`);
@@ -42,12 +53,13 @@
       addOptions(group, areas.results.filter(area => area.type === type));
       form.areaid.append(group);
     });
-    restoreFilters();
+    restoreFields([form.nodeid, form.areaid]);
   }
 
-  function restoreFilters() {
-    [...form.elements].forEach(field => {
-      if (field.name && params.has(field.name)) field.value = params.get(field.name);
+  // Show the search or the filters of the URL in the forms
+  function restoreFields(fields) {
+    fields.forEach(field => {
+      if (params.has(field.name)) field.value = params.get(field.name);
     });
   }
 
@@ -61,11 +73,12 @@
     return filters;
   }
 
-  const query = apiFilters();
-  const filtered = query.toString() !== "";
-  const lists = filtered ? ["dataset"] : ["dataset/published", "dataset"];
-  const shown = new Set();
-  let skip = 0;
+  function summary(total) {
+    const matching = keyword ? ` matching “${keyword}”` : "";
+    if (!total) return `No datasets found${matching}.`;
+    const order = keyword ? "most relevant first" : "largest first";
+    return `${total.toLocaleString("en-US")} dataset${total === 1 ? "" : "s"}${matching}, ${order}`;
+  }
 
   async function loadMore() {
     observer.unobserve(more);
@@ -75,16 +88,16 @@
       const data = await getJSON(`${lists[0]}?${query}`);
       const datasets = data.results.filter(dataset => !shown.has(dataset.id));
       datasets.forEach(dataset => shown.add(dataset.id));
-      appendDatasetCards(cards, datasets, { showUsage: true });
+      appendDatasetCards(cards, datasets, true);
 
-      if (filtered) {
-        status.textContent = data.total
-          ? `${data.total.toLocaleString("en-US")} dataset${data.total === 1 ? "" : "s"}, largest first`
-          : "No datasets found.";
+      if (!browsing) {
+        status.textContent = summary(data.total);
+        status.hidden = false;
       }
 
       skip += PAGE_SIZE;
-      if (data.results.length < PAGE_SIZE) {
+      // The total of /dataset/published is only the size of the page
+      if (lists[0] === "dataset/published" ? data.results.length < PAGE_SIZE : skip >= data.total) {
         lists.shift();
         skip = 0;
       }
@@ -109,7 +122,7 @@
     });
   });
 
-  restoreFilters();
+  restoreFields(document.querySelectorAll("form [name]"));
   loadFilters().catch(error => console.error("Error loading filters:", error));
   observer.observe(more);
 })();
