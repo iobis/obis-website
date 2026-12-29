@@ -375,32 +375,9 @@ section {
 .card-img-top, .card-img-top img {
 }
 
-/* Cards on /data/tools: the same grey as the menu panel, lighter on hover */
+/* Cards on /data/tools: the same grey as the menu panel */
 .tool-card {
     background-color: var(--light-grey);
-    transition: background-color 0.2s ease;
-}
-
-.tool-card:hover {
-    background-color: #fafafa;
-}
-
-/* Link to the guide of a tool: same as the "Explore" line, in the blue of the
-   Search button. It sits above the link stretched over the card. */
-.tool-card-guide {
-    position: relative;
-    z-index: 2;
-    align-self: flex-start;
-    margin-top: 0.5rem;
-}
-
-.tool-card-guide a {
-    color: var(--tags);
-    text-decoration: none;
-}
-
-.tool-card-guide .disabled {
-    color: #6c757d;
 }
 
 /* 30px more than the default padding, below the last line of the card */
@@ -408,14 +385,33 @@ section {
     padding-bottom: 46px;
 }
 
-/* Slightly larger than the titles of other cards, with more space around */
 .tool-card .card-title {
     margin-top: 18px; /* 34px with the padding of the card body */
     margin-bottom: 24px;
+    color: #000000;
 }
 
-.tool-card .card-title a {
-    font-size: 1em;
+/* The two links of a card, one per line; grey when the guide is coming soon */
+.tool-card-links > * {
+    display: block;
+    width: fit-content;
+    color: var(--black);
+    font-weight: bolder;
+    text-decoration: none;
+}
+
+.tool-card-links > * + * {
+    margin-top: 0.5rem;
+}
+
+.tool-card-links a:hover,
+.tool-card-links a:focus-visible {
+    color: var(--black);
+    text-decoration: underline;
+}
+
+.tool-card-links .disabled {
+    color: #6c757d;
 }
 
 /* The snapshot is set inside the card, in line with the text, so that the grey
