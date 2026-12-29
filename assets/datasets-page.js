@@ -50,7 +50,7 @@
   }
 
   function restoreFilters() {
-    document.querySelectorAll(".datasets-hero [name]").forEach(field => {
+    document.querySelectorAll("form [name]").forEach(field => {
       if (params.has(field.name)) field.value = params.get(field.name);
     });
   }
