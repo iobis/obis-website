@@ -375,6 +375,28 @@ section {
 .card-img-top, .card-img-top img {
 }
 
+/* Title and filters on /data/datasets */
+.datasets-hero {
+    padding-top: calc(3rem + 50px);
+    padding-bottom: calc(3rem + 50px);
+}
+
+/* Dataset cards on the home page and /data/datasets */
+.dataset-card {
+    transition: background-color 0.2s ease;
+}
+
+.dataset-card:hover {
+    background-color: #eaf2f6;
+}
+
+.dataset-card-abstract {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
 /* Cards on /data/tools */
 .tool-card .card-body {
     padding-bottom: 46px;
