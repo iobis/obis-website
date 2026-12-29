@@ -385,6 +385,11 @@ section {
     background-color: #fafafa;
 }
 
+/* Slightly larger than the titles of other cards */
+.tool-card .card-title a {
+    font-size: 1em;
+}
+
 /* The snapshot is set inside the card, in line with the text, so that the grey
    shows all around it: most tools have a white background */
 .tool-card-image {
