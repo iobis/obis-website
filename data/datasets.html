@@ -8,50 +8,63 @@ title: OBIS datasets
     <h1>{{ page.title }}</h1>
     <p>This page provides access to all the OBIS datasets, organized by publication date, starting from the most recent. You can browse them, or search them. You can either search by title or keyword, or filter them by Node, region, type of data and year of observation. The combined search+filter is still under development and will be available soon.</p>
 
-    <form class="row g-3 align-items-end mt-2">
-      <div class="col-md-8 col-lg-6">
-        <h2 class="h5 mb-3"><label for="q">Search datasets by title or keyword(s)</label></h2>
-        <input id="q" name="q" type="search" required aria-describedby="q-help" class="form-control">
+    <div class="row g-4 mt-2">
+      <div class="col-lg-6">
+        <form class="card h-100">
+          <div class="card-body">
+            <h2 class="h5 mb-3"><label for="q">Search datasets by title or keyword(s)</label></h2>
+            <div class="d-flex gap-3">
+              <input id="q" name="q" type="search" required aria-describedby="q-help" class="form-control">
+              <button type="submit" class="btn btn-primary">Search</button>
+            </div>
+            <ul id="q-help" class="form-text list-unstyled mt-3 mb-0">
+              <li><strong class="text-body">"humpback whale"</strong> finds the exact phrase</li>
+              <li><strong class="text-body">whale | seagrass</strong> finds either word</li>
+              <li><strong class="text-body">whale -dolphin</strong> excludes the second word</li>
+              <li><strong class="text-body">whal*</strong> finds whale, whales and whaling</li>
+            </ul>
+          </div>
+        </form>
       </div>
-      <div class="col-md-4">
-        <button type="submit" class="btn btn-primary">Search</button>
-      </div>
-      <div id="q-help" class="form-text mt-2">
-        Use <strong class="text-body">"quotes"</strong> for an exact phrase (example: <strong class="text-body">"humpback whale"</strong>), <strong class="text-body">|</strong> for either word (<strong class="text-body">whale | seagrass</strong>), <strong class="text-body">-</strong> to exclude a word (<strong class="text-body">whale -dolphin</strong>), and <strong class="text-body">*</strong> at the end for words starting with the same letters (<strong class="text-body">whal*</strong> finds whale, whales and whaling).
-      </div>
-    </form>
 
-    <h2 class="h5 mt-5 mb-3">Filter datasets by Node, region, type of data and/or year</h2>
-    <form id="dataset-filters" class="row g-3 align-items-end">
-      <div class="col-md-6 col-lg-3">
-        <label for="nodeid" class="form-label">OBIS Node</label>
-        <select id="nodeid" name="nodeid" class="form-select"><option value="">All Nodes</option></select>
+      <div class="col-lg-6">
+        <form id="dataset-filters" class="card h-100">
+          <div class="card-body">
+            <h2 class="h5 mb-3">Filter datasets by Node, region, type of data and/or year</h2>
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <label for="nodeid" class="form-label">OBIS Node</label>
+                <select id="nodeid" name="nodeid" class="form-select"><option value="">All Nodes</option></select>
+              </div>
+              <div class="col-sm-6">
+                <label for="areaid" class="form-label">Country or region</label>
+                <select id="areaid" name="areaid" class="form-select"><option value="">All regions</option></select>
+              </div>
+              <div class="col-sm-6">
+                <label for="tags" class="form-label">Type of data</label>
+                <select id="tags" name="tags" class="form-select">
+                  <option value="">All types</option>
+                  <option value="https://rs.obis.org/obis/vocabulary/DatasetType/EnvironmentalDna">Environmental DNA</option>
+                  <option value="https://rs.obis.org/obis/vocabulary/DatasetType/CitizenScience">Citizen science</option>
+                </select>
+              </div>
+              <div class="col-6 col-sm-3">
+                <label for="from" class="form-label">From year</label>
+                <input id="from" name="from" type="number" min="1000" max="2100" class="form-control">
+              </div>
+              <div class="col-6 col-sm-3">
+                <label for="to" class="form-label">To year</label>
+                <input id="to" name="to" type="number" min="1000" max="2100" class="form-control">
+              </div>
+              <div class="col-12 d-flex align-items-center gap-3">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a href="/data/datasets" class="usecase-read-more">Clear</a>
+              </div>
+            </div>
+          </div>
+        </form>
       </div>
-      <div class="col-md-6 col-lg-3">
-        <label for="areaid" class="form-label">Country or region</label>
-        <select id="areaid" name="areaid" class="form-select"><option value="">All regions</option></select>
-      </div>
-      <div class="col-md-6 col-lg-2">
-        <label for="tags" class="form-label">Type of data</label>
-        <select id="tags" name="tags" class="form-select">
-          <option value="">All types</option>
-          <option value="https://rs.obis.org/obis/vocabulary/DatasetType/EnvironmentalDna">Environmental DNA</option>
-          <option value="https://rs.obis.org/obis/vocabulary/DatasetType/CitizenScience">Citizen science</option>
-        </select>
-      </div>
-      <div class="col-6 col-md-3 col-lg-1">
-        <label for="from" class="form-label">From year</label>
-        <input id="from" name="from" type="number" min="1000" max="2100" class="form-control">
-      </div>
-      <div class="col-6 col-md-3 col-lg-1">
-        <label for="to" class="form-label">To year</label>
-        <input id="to" name="to" type="number" min="1000" max="2100" class="form-control">
-      </div>
-      <div class="col-lg-2 d-flex align-items-center gap-3">
-        <button type="submit" class="btn btn-primary">Filter</button>
-        <a href="/data/datasets" class="usecase-read-more">Clear</a>
-      </div>
-    </form>
+    </div>
   </div>
 </section>
 
