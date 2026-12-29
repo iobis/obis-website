@@ -10,16 +10,20 @@ title: OBIS datasets
 
     <form class="row g-3 align-items-end mt-2">
       <div class="col-md-8 col-lg-6">
-        <label for="q" class="form-label">Title or keyword</label>
+        <label for="q" class="form-label">Search by title or keyword(s)</label>
         <input id="q" name="q" type="search" required aria-describedby="q-help" class="form-control">
       </div>
       <div class="col-md-4">
         <button type="submit" class="btn btn-primary">Search</button>
       </div>
-      <div id="q-help" class="form-text mt-2">Use <strong class="text-body">"quotes"</strong> for an exact phrase, <strong class="text-body">|</strong> for either word, <strong class="text-body">-</strong> to exclude a word, and <strong class="text-body">*</strong> at the end for words starting with the same letters.</div>
+      <div id="q-help" class="form-text mt-2">
+        Use <strong class="text-body">"quotes"</strong> for an exact phrase (example: <strong class="text-body">"humpback whale"</strong>), <strong class="text-body">|</strong> for either word (<strong class="text-body">whale | seagrass</strong>), <strong class="text-body">-</strong> to exclude a word (<strong class="text-body">whale -dolphin</strong>), and <strong class="text-body">*</strong> at the end for words starting with the same letters (<strong class="text-body">whal*</strong> finds whale, whales and whaling).
+      </div>
     </form>
 
-    <form id="dataset-filters" class="row g-3 align-items-end mt-2">
+    <hr class="my-5">
+
+    <form id="dataset-filters" class="row g-3 align-items-end">
       <div class="col-md-6 col-lg-3">
         <label for="nodeid" class="form-label">OBIS Node</label>
         <select id="nodeid" name="nodeid" class="form-select"><option value="">All Nodes</option></select>
