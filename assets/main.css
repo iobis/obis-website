@@ -391,6 +391,11 @@ section {
     color: #000000;
 }
 
+/* Space between the description and the links, at least as much as below the title */
+.tool-card .card-text {
+    margin-bottom: 24px;
+}
+
 /* The two links of a card, one per line; grey when the guide is coming soon */
 .tool-card-links > * {
     display: block;
