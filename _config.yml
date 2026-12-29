@@ -109,6 +109,8 @@ menu:
       url: "/community/community-heroes-awards"
     - title: "Coordination Groups"
       url: "/community/coordinationgroups"
+    - title: "OBIS community dataset reports"
+      url: "/resources/reports"
     - title: "Discourse"
       url: "https://obis.discourse.group/"
       target: "_blank"
@@ -132,7 +134,7 @@ menu:
   - title: "Data in action"
     description: "How OBIS data supports science, policy and marine management."
     subitems:
-    - title: "Use cases"
+    - title: "Use cases: OBIS data put into action"
       url: "/usecases"
     - title: "Publications citing OBIS"
       url: "/resources/publications"
@@ -143,8 +145,6 @@ menu:
       coming_soon: true
     - title: "OBIS data visualization tools"
       coming_soon: true
-    - title: "OBIS reports"
-      url: "/resources/reports"
   - title: "Contribute"
     description: "Explore ways to contribute to OBIS."
     subitems:
