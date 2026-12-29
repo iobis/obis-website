@@ -1,7 +1,7 @@
 ---
 identifier: publications
 lang: en
-layout: page
+layout: page_narrow
 shorttitle: Publications citing OBIS
 title: Publications citing OBIS
 ---
