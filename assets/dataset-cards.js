@@ -11,20 +11,23 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
+// In UTC, so that the day is the same for all visitors
 function formatDate(isoString) {
   return new Date(isoString).toLocaleDateString("en-GB", {
     year: "numeric",
     month: "long",
-    day: "numeric"
+    day: "numeric",
+    timeZone: "UTC"
   });
 }
 
-// "1,234 records · 56 downloads"
+// "1,234 records · 56 downloads". The records are the submitted occurrences, as on
+// the dataset pages: only some API lists have the "records" field (accepted only).
 function datasetUsage(dataset) {
-  const records = dataset.records || dataset.statistics?.Occurrence || 0;
   const downloads = (dataset.downloads || []).reduce((sum, year) => sum + year.downloads, 0);
   const count = (n, unit) => `${n.toLocaleString("en-US")} ${unit}${n === 1 ? "" : "s"}`;
-  return `${count(records, "record")} · ${count(downloads, "download")}`;
+  const records = dataset.metadata_only ? "Metadata only" : count(dataset.statistics?.Occurrence || 0, "record");
+  return `${records} · ${count(downloads, "download")}`;
 }
 
 function datasetCard(dataset, detailed) {
@@ -41,7 +44,7 @@ function datasetCard(dataset, detailed) {
     <div class="col">
       <div class="card dataset-card${detailed ? " dataset-card-detailed" : ""} h-100 border-0">
         <div class="card-body d-flex flex-column">
-          <h5 class="card-title"><a href="${url}">${escapeHtml(htmlToText(dataset.title))}</a></h5>
+          <h5 class="card-title"><a href="${url}">${escapeHtml(htmlToText(dataset.title) || "Untitled dataset")}</a></h5>
           <p class="card-text">${details}</p>
           ${badges ? `<p>${badges}</p>` : ""}
           <a href="${url}" class="text-reset text-decoration-none">
