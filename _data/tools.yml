@@ -1,9 +1,13 @@
 # Tools shown on the "Tools to explore OBIS data" page (/data/tools), in this order.
 # image: a snapshot of the tool itself, 1000 x 500 px, in /images/tools.
-# cta: the line at the bottom of the card.
+# cta: the "Explore ..." line of the card. The blue button takes the same name:
+# "Learn how to use ...".
+# guide: the page the blue button opens. Without a guide, the button is faded
+# as coming soon; to publish it, add the guide.
 # Add target: "_blank" for tools outside obis.org.
 - title: "OBIS Mapper"
   cta: "Explore the OBIS Mapper"
+  guide: "https://manual.obis.org/access.html#mapper"
   url: "https://mapper.obis.org/"
   target: "_blank"
   image: "/images/tools/mapper.jpg"
@@ -11,6 +15,7 @@
 
 - title: "OBIS Species Distribution Models"
   cta: "Explore the OBIS Species Distribution Models"
+  guide: "https://iobis.github.io/mpaeu_docs/understanding.html"
   url: "https://shiny.obis.org/distmaps/"
   target: "_blank"
   image: "/images/tools/species-distribution-models.jpg"
@@ -37,6 +42,7 @@
 
 - title: "OBIS Search"
   cta: "Explore OBIS Search"
+  guide: "https://manual.obis.org/access.html#obis-homepage-and-dataset-pages"
   url: "/search"
   image: "/images/tools/search.jpg"
   description: "Look up a species, dataset, area or country. Each has its own page, with a map and statistics on the records available in OBIS."
@@ -50,6 +56,7 @@
 
 - title: "OBIS API"
   cta: "Explore the OBIS API"
+  guide: "https://manual.obis.org/access.html#api"
   url: "https://api.obis.org/"
   target: "_blank"
   image: "/images/tools/api.jpg"
@@ -57,6 +64,7 @@
 
 - title: "OBIS Products Catalog"
   cta: "Explore the OBIS Products Catalog"
+  guide: "https://products.obis.org/docs/searching/"
   url: "https://products.obis.org/"
   target: "_blank"
   image: "/images/tools/products-catalog.jpg"

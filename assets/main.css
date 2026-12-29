@@ -385,7 +385,20 @@ section {
     background-color: #fafafa;
 }
 
-/* 30px more than the default padding, below the "Explore" line */
+/* Button to the guide of a tool, above the link stretched over the card */
+.tool-card-guide {
+    position: relative;
+    z-index: 2;
+    align-self: flex-start;
+    margin-top: 1rem;
+}
+
+.tool-card-guide .btn {
+    font-size: 0.875rem;
+    text-align: left;
+}
+
+/* 30px more than the default padding, below the last line of the card */
 .tool-card .card-body {
     padding-bottom: 46px;
 }
