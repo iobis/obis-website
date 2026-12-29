@@ -132,7 +132,7 @@ menu:
   - title: "Data in action"
     description: "How OBIS data supports science, policy and marine management."
     subitems:
-    - title: "Use cases"
+    - title: "Use cases: OBIS data put to action"
       url: "/usecases"
     - title: "Publications citing OBIS"
       url: "/resources/publications"

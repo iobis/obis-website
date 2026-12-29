@@ -1,0 +1,21 @@
+# Reports shown on the "OBIS reports" page (/resources/reports), in this order.
+# image: a snapshot of the report itself, 1000 x 500 px, in /images/reports.
+- title: "New datasets by OBIS Node"
+  url: "https://obis-reports.s3.us-east-1.amazonaws.com/new-datasets-by-node.html"
+  image: "/images/reports/new-datasets.jpg"
+  description: "See how many datasets and occurrence records each Node has added to OBIS over the last year or the last two years, with the list of datasets."
+
+- title: "GBIF registration status of OBIS datasets"
+  url: "https://obis-reports.s3.us-east-1.amazonaws.com/gbif-registration.html"
+  image: "/images/reports/gbif-registration.jpg"
+  description: "Check which OBIS datasets are also registered in GBIF, with the totals and the details for each Node."
+
+- title: "Datasets added to the OBIS network in GBIF"
+  url: "https://github.com/iobis/obis-network-datasets"
+  image: "/images/reports/gbif-network-datasets.jpg"
+  description: "Follow the datasets that publishers have linked to the OBIS network in GBIF but that are not in OBIS yet. Nodes can review and endorse them on GitHub."
+
+- title: "Potentially duplicate OBIS datasets"
+  url: "https://obis-reports.s3.us-east-1.amazonaws.com/duplicate-datasets.html"
+  image: "/images/reports/duplicate-datasets.jpg"
+  description: "Find pairs of datasets that may contain the same data, because they record similar species in the same places."

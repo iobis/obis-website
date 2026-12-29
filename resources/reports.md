@@ -1,16 +1,10 @@
 ---
-identifier: reports
-lang: en
-layout: page_narrow
-shorttitle: Reports
-title: Reports
+layout: page
+title: OBIS reports
 ---
 
-# Reports
-
-If you run into issues with any of these reports, contact [helpdesk@obis.org](mailto:helpdesk@obis.org).
-
-- [Datasets added to the OBIS network in GBIF](https://github.com/iobis/obis-network-datasets){:target="_blank"}
-- [Potentially duplicate OBIS datasets](https://obis-reports.s3.us-east-1.amazonaws.com/duplicate-datasets.html){:target="_blank"}
-- [GBIF registration status of OBIS datasets](https://obis-reports.s3.us-east-1.amazonaws.com/gbif-registration.html){:target="_blank"}
-- [New datasets by OBIS node](https://obis-reports.s3.us-east-1.amazonaws.com/new-datasets-by-node.html){:target="_blank"}
+<div class="container">
+  <h1>{{ page.title }}</h1>
+  <p class="mb-5">Follow the growth of OBIS, and find the datasets that need attention. If you run into issues with any of these reports, contact <a href="mailto:helpdesk@obis.org">helpdesk@obis.org</a>.</p>
+  {% include tool_cards.html tools=site.data.reports access="Access this report" %}
+</div>

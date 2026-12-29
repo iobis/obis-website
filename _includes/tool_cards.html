@@ -1,9 +1,14 @@
 {%- comment -%}
-  Cards for the tools listed in _data/tools.yml. Links to other websites open in
-  a new tab. The name of the tool is added to each link for screen readers.
+  Cards for the tools (_data/tools.yml) and the reports (_data/reports.yml).
+  tools: the list to show.
+  access: the text of the first link.
+  learn: the text of the second link, grey for a tool without a guide. Leave it out
+  to have the first link only.
+  Links to other websites open in a new tab. The name of the tool is added to each
+  link for screen readers.
 {%- endcomment -%}
 <div class="section-light row row-cols-1 row-cols-md-3 g-4">
-    {% for tool in site.data.tools %}
+    {% for tool in include.tools %}
     <div class="col">
       <div class="card tool-card h-100">
         <div class="card-body d-flex flex-column">
@@ -11,11 +16,11 @@
           <h5 class="card-title text-black">{{ tool.title }}</h5>
           <p class="card-text">{{ tool.description }}</p>
           <div class="tool-card-links d-flex flex-column align-items-start fw-bold mt-auto">
-            <a class="usecase-read-more" href="{{ tool.url }}"{% if tool.url contains "://" %} target="_blank" rel="noopener"{% endif %}>Access this tool&nbsp;›<span class="visually-hidden"> {{ tool.title }}</span></a>
-            {%- if tool.guide %}
-            <a class="usecase-read-more" href="{{ tool.guide }}"{% if tool.guide contains "://" %} target="_blank" rel="noopener"{% endif %}>Learn how to use this tool&nbsp;›<span class="visually-hidden"> {{ tool.title }}</span></a>
-            {%- else %}
-            <span class="text-secondary" title="Coming soon">Learn how to use this tool&nbsp;›<span class="visually-hidden"> {{ tool.title }} (coming soon)</span></span>
+            <a class="usecase-read-more" href="{{ tool.url }}"{% if tool.url contains "://" %} target="_blank" rel="noopener"{% endif %}>{{ include.access }}&nbsp;›<span class="visually-hidden"> {{ tool.title }}</span></a>
+            {%- if include.learn and tool.guide %}
+            <a class="usecase-read-more" href="{{ tool.guide }}"{% if tool.guide contains "://" %} target="_blank" rel="noopener"{% endif %}>{{ include.learn }}&nbsp;›<span class="visually-hidden"> {{ tool.title }}</span></a>
+            {%- elsif include.learn %}
+            <span class="text-secondary" title="Coming soon">{{ include.learn }}&nbsp;›<span class="visually-hidden"> {{ tool.title }} (coming soon)</span></span>
             {%- endif %}
           </div>
         </div>
