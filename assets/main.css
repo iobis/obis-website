@@ -381,6 +381,11 @@ section {
     padding-bottom: calc(3rem + 50px);
 }
 
+/* Hairline: half a pixel on high-resolution screens, one pixel on the others */
+.datasets-hero hr {
+    border-top-width: 0.5px;
+}
+
 /* Dataset cards on the home page and /data/datasets */
 .dataset-card {
     transition: background-color 0.2s ease;
