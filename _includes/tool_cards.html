@@ -13,7 +13,7 @@
         <div class="card-body d-flex flex-column">
           <h5 class="card-title"><a href="{{ tool.url }}" class="stretched-link"{% if tool.target %} target="{{ tool.target }}" rel="noopener"{% endif %}>{{ tool.title }}</a></h5>
           <p class="card-text">{{ tool.description }}</p>
-          <div class="mt-auto"><strong>Open the tool ›</strong></div>
+          <div class="mt-auto"><strong>{{ tool.cta }} ›</strong></div>
         </div>
       </div>
     </div>
