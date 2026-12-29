@@ -47,6 +47,12 @@
   image: "/images/tools/api.jpg"
   description: "Query occurrences, species checklists, datasets and statistics from your own scripts and applications. The documentation lets you try each request in your browser."
 
+- title: "OBIS R package (robis)"
+  url: "https://iobis.github.io/robis/"
+  guide: "https://manual.obis.org/access.html#r-package"
+  image: "/images/tools/r-package.jpg"
+  description: "Work with OBIS data directly in R. Download occurrences and measurements, build species checklists for an area or a group, and map the results."
+
 - title: "OBIS Products Catalog"
   url: "https://products.obis.org/"
   guide: "https://products.obis.org/docs/searching/"
