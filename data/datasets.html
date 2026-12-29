@@ -6,16 +6,17 @@ title: OBIS datasets
 <section class="section-light datasets-hero">
   <div class="container">
     <h1>{{ page.title }}</h1>
-    <p>This page features the most recent OBIS datasets. You can browse them, search them by title or keyword, or filter them by Node, region, type of data and year of observation.</p>
+    <p>This page provides access to all the OBIS datasets, organized by publication date, starting from the most recent. You can browse them, or search them. You can either search by title or keyword, or filter them by Node, region, type of data and year of observation. The combined search+filter is still under development and will be available soon.</p>
 
     <form class="row g-3 align-items-end mt-2">
       <div class="col-md-8 col-lg-6">
         <label for="q" class="form-label">Title or keyword</label>
-        <input id="q" name="q" type="search" required class="form-control">
+        <input id="q" name="q" type="search" required aria-describedby="q-help" class="form-control">
       </div>
       <div class="col-md-4">
         <button type="submit" class="btn btn-primary">Search</button>
       </div>
+      <div id="q-help" class="form-text mt-2">Use <strong class="text-body">"quotes"</strong> for an exact phrase, <strong class="text-body">|</strong> for either word, <strong class="text-body">-</strong> to exclude a word, and <strong class="text-body">*</strong> at the end for words starting with the same letters.</div>
     </form>
 
     <form id="dataset-filters" class="row g-3 align-items-end mt-2">
