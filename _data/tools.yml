@@ -41,6 +41,23 @@
   image: "/images/tools/edna-expeditions-dashboard.jpg"
   description: "Discover the marine species detected in water samples collected by citizen scientists at UNESCO marine World Heritage sites during the first phase of eDNA Expeditions."
 
+- title: "OBIS Species Grid Explorer"
+  url: "https://iobis.github.io/speciesgrids/"
+  guide: "https://iobis.github.io/speciesgrids/docs/"
+  image: "/images/tools/species-grid-explorer.jpg"
+  description: "See how many marine species have been recorded in each part of the ocean, on a world map that combines data from OBIS and GBIF."
+
+- title: "obistherm Explorer"
+  url: "https://iobis.github.io/obistherm/"
+  guide: "https://iobis.github.io/obistherm/docs/"
+  image: "/images/tools/obistherm-explorer.jpg"
+  description: "Discover the sea temperatures at which species were recorded, with maps and charts for a few examples, such as Atlantic cod."
+
+- title: "GOOS BioEco Portal"
+  url: "https://bioeco.goosocean.org/"
+  image: "/images/tools/bioeco-portal.jpg"
+  description: "Find the programmes that monitor marine life around the world, what they measure, and the related data available in OBIS."
+
 - title: "OBIS API"
   url: "https://api.obis.org/"
   guide: "https://manual.obis.org/access.html#api"
