@@ -2,7 +2,7 @@
   Cards for the tools listed in _data/tools.yml, in the same layout as the
   "Recent datasets" cards on the home page, with a snapshot of the tool on top.
   The title link is stretched over the whole card, so all of it is clickable;
-  the blue button sits above that link and opens the guide to the tool.
+  the blue "Learn" line sits above that link and opens the guide to the tool.
 {%- endcomment -%}
 <div class="row row-cols-1 row-cols-md-3 g-4">
     {% for tool in site.data.tools %}
@@ -18,9 +18,9 @@
           {%- assign guide_label = tool.cta | replace_first: "Explore", "Learn how to use" %}
           <div class="tool-card-guide">
             {%- if tool.guide %}
-            <a class="btn btn-primary" href="{{ tool.guide }}" target="_blank" rel="noopener">{{ guide_label }}</a>
+            <a href="{{ tool.guide }}" target="_blank" rel="noopener"><strong>{{ guide_label }} ›</strong></a>
             {%- else %}
-            <span class="btn btn-primary disabled" aria-disabled="true" title="Coming soon">{{ guide_label }}<span class="visually-hidden"> (coming soon)</span></span>
+            <span class="disabled" aria-disabled="true" title="Coming soon"><strong>{{ guide_label }} ›</strong><span class="visually-hidden"> (coming soon)</span></span>
             {%- endif %}
           </div>
         </div>

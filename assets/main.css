@@ -385,17 +385,22 @@ section {
     background-color: #fafafa;
 }
 
-/* Button to the guide of a tool, above the link stretched over the card */
+/* Link to the guide of a tool: same as the "Explore" line, in the blue of the
+   Search button. It sits above the link stretched over the card. */
 .tool-card-guide {
     position: relative;
     z-index: 2;
     align-self: flex-start;
-    margin-top: 1rem;
+    margin-top: 0.5rem;
 }
 
-.tool-card-guide .btn {
-    font-size: 0.875rem;
-    text-align: left;
+.tool-card-guide a {
+    color: var(--tags);
+    text-decoration: none;
+}
+
+.tool-card-guide .disabled {
+    color: #6c757d;
 }
 
 /* 30px more than the default padding, below the last line of the card */

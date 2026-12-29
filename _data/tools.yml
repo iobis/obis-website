@@ -1,9 +1,9 @@
 # Tools shown on the "Tools to explore OBIS data" page (/data/tools), in this order.
 # image: a snapshot of the tool itself, 1000 x 500 px, in /images/tools.
-# cta: the "Explore ..." line of the card. The blue button takes the same name:
-# "Learn how to use ...".
-# guide: the page the blue button opens. Without a guide, the button is faded
-# as coming soon; to publish it, add the guide.
+# cta: the "Explore ..." line of the card. The blue line below it takes the same
+# name: "Learn how to use ...".
+# guide: the page the blue line opens. Without a guide, the line is grey, as
+# coming soon; to publish it, add the guide.
 # Add target: "_blank" for tools outside obis.org.
 - title: "OBIS Mapper"
   cta: "Explore the OBIS Mapper"
