@@ -375,14 +375,14 @@ section {
 .card-img-top, .card-img-top img {
 }
 
-/* Cards on /data/tools: a grey lighter than the menu panel (--light-grey), white on hover */
+/* Cards on /data/tools: the same grey as the menu panel, lighter on hover */
 .tool-card {
-    background-color: #fafafa;
+    background-color: var(--light-grey);
     transition: background-color 0.2s ease;
 }
 
 .tool-card:hover {
-    background-color: #ffffff;
+    background-color: #fafafa;
 }
 
 /* The snapshot is set inside the card, in line with the text, so that the grey
