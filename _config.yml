@@ -123,7 +123,7 @@ menu:
       url: "https://api.obis.org/"
       target: "_blank"
     - title: "Datasets"
-      coming_soon: true
+      url: "/data/datasets"
     - title: "Data policy"
       url: "/data/datapolicy"
     - title: "Data quality"

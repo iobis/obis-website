@@ -1,0 +1,53 @@
+---
+layout: default
+title: OBIS datasets
+---
+
+<section class="section-light section-dense">
+  <div class="container">
+    <h1>{{ page.title }}</h1>
+    <p>OBIS brings together {{ site.data.statistics.datasets | number_with_delimiter }} datasets shared by institutions around the world. Browse the most recent ones, or filter them by OBIS Node, region, type of data and year of observation. Looking for a specific dataset? <a href="/search?entity=dataset">Search by title or keyword</a>.</p>
+
+    <form id="dataset-filters" class="row g-3 align-items-end mt-2">
+      <div class="col-md-6 col-lg-3">
+        <label for="nodeid" class="form-label">OBIS Node</label>
+        <select id="nodeid" name="nodeid" class="form-select"><option value="">All Nodes</option></select>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <label for="areaid" class="form-label">Country or region</label>
+        <select id="areaid" name="areaid" class="form-select"><option value="">All regions</option></select>
+      </div>
+      <div class="col-md-6 col-lg-2">
+        <label for="tags" class="form-label">Type of data</label>
+        <select id="tags" name="tags" class="form-select">
+          <option value="">All types</option>
+          <option value="https://rs.obis.org/obis/vocabulary/DatasetType/EnvironmentalDna">Environmental DNA</option>
+          <option value="https://rs.obis.org/obis/vocabulary/DatasetType/CitizenScience">Citizen science</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-1">
+        <label for="from" class="form-label">From year</label>
+        <input id="from" name="from" type="number" min="1000" max="2100" class="form-control">
+      </div>
+      <div class="col-6 col-md-3 col-lg-1">
+        <label for="to" class="form-label">To year</label>
+        <input id="to" name="to" type="number" min="1000" max="2100" class="form-control">
+      </div>
+      <div class="col-lg-2 d-flex align-items-center gap-3">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="/data/datasets" class="usecase-read-more">Clear</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="section-highlight section-dense">
+  <div class="container">
+    <p id="datasets-status" role="status">Loading datasets…</p>
+    <div id="datasets" class="row row-cols-1 row-cols-md-3 g-4"></div>
+    <nav id="datasets-pagination" class="d-flex justify-content-center gap-4 mt-5" aria-label="Pages"></nav>
+  </div>
+</section>
+
+<script src="/assets/dataset-cards.js"></script>
+<script src="/assets/datasets-page.js"></script>

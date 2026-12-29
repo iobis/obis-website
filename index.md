@@ -144,6 +144,7 @@ layout: default
 </section>
 
 
+<script src="/assets/dataset-cards.js"></script>
 <script>
 function performSearch() {
   const entityEl = document.getElementById("entity");
@@ -158,67 +159,11 @@ function performSearch() {
   window.location.href = "/search?" + params.toString();
 }
 
-function stripHtmlTags(html) {
-   let doc = new DOMParser().parseFromString(html, "text/html");
-   return doc.body.textContent || "";
-}
-
-function truncateText(text, maxLength) {
-  let ellipsis = "...";
-  if (text.length <= maxLength) return text;
-  const truncated = text.slice(0, maxLength + 1);
-  const lastSpaceIndex = truncated.lastIndexOf(" ");
-  if (lastSpaceIndex === -1) return text.slice(0, maxLength) + ellipsis;
-  return text.slice(0, lastSpaceIndex) + ellipsis;
-}
-
-function formatDate(isoString) {
-  const date = new Date(isoString);
-  return date.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  });
-}
-
 async function loadRecentDatasets() {
   try {
     const response = await fetch("https://api.obis.org/dataset/published?size=6");
     const data = await response.json();
-
-    const container = document.getElementById("datasets");
-    container.innerHTML = "";
-
-    data.results.forEach(dataset => {
-      const card = document.createElement("div");
-      card.className = "col";
-
-      const nodeBadges = dataset.nodes && dataset.nodes.length > 0
-        ? dataset.nodes.map(node => 
-            `<a href="/node/${node.id}"><span class="badge tag">${node.name}</span></a>`
-          ).join(' ')
-        : '';
-
-      card.innerHTML = `
-      <div class="card h-100 border-0" style="transition: background-color 0.2s ease; cursor: pointer;" onmouseover="this.style.backgroundColor='#eaf2f6'" onmouseout="this.style.backgroundColor=''">
-        <div class="card-body" style="display: flex; flex-direction: column;">
-          <h5 class="card-title">
-            <a href="/dataset/${dataset.id}">${dataset.title}</a>
-          </h5>
-          <p class="card-text">${formatDate(dataset.published)}</p>
-          ${nodeBadges ? `<p>${nodeBadges}</p>` : ''}
-          <a href="/dataset/${dataset.id}" style="color: inherit; text-decoration: none;">
-            <p class="card-text" style="display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;">${stripHtmlTags(dataset.abstract)}</p>
-          </a>
-          <div style="margin-top: auto; padding-top: 0.75rem;">
-            <a href="/dataset/${dataset.id}" class="usecase-read-more"><strong>Read more ›</strong></a>
-          </div>
-        </div>
-      </div>
-      `;
-
-      container.appendChild(card);
-    });
+    renderDatasetCards(document.getElementById("datasets"), data.results);
   } catch (error) {
     console.error("Error loading datasets:", error);
   }
