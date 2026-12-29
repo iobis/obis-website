@@ -109,7 +109,7 @@ menu:
       url: "/community/community-heroes-awards"
     - title: "Coordination Groups"
       url: "/community/coordinationgroups"
-    - title: "OBIS community datasets reports"
+    - title: "OBIS community dataset reports"
       url: "/resources/reports"
     - title: "Discourse"
       url: "https://obis.discourse.group/"
