@@ -13,9 +13,14 @@
 - title: "Datasets added to the OBIS network in GBIF"
   url: "https://github.com/iobis/obis-network-datasets"
   image: "/images/reports/gbif-network-datasets.jpg"
-  description: "Follow the datasets that publishers have linked to the OBIS network in GBIF but that are not in OBIS yet. Nodes can review and endorse them on GitHub."
+  description: "Learn how OBIS finds the datasets that publishers have linked to the OBIS network in GBIF but that are not in OBIS yet, and how Nodes can endorse them."
 
 - title: "Potentially duplicate OBIS datasets"
   url: "https://obis-reports.s3.us-east-1.amazonaws.com/duplicate-datasets.html"
   image: "/images/reports/duplicate-datasets.jpg"
   description: "Find pairs of datasets that may contain the same data, because they record similar species in the same places."
+
+- title: "Datasets waiting for review by OBIS Nodes"
+  url: "https://github.com/iobis/obis-network-datasets/issues"
+  image: "/images/reports/datasets-to-review.jpg"
+  description: "Browse the datasets from the OBIS network in GBIF that are not in OBIS yet. Nodes can review them, endorse them and follow their progress on GitHub."
