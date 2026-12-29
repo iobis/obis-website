@@ -1,63 +1,54 @@
 # Tools shown on the "Tools to explore OBIS data" page (/data/tools), in this order.
+# url: the page "Access this tool" opens.
+# guide: the page "Learn how to use this tool" opens. Without a guide, that line is
+# grey, as coming soon; to publish it, add the guide.
 # image: a snapshot of the tool itself, 1000 x 500 px, in /images/tools.
-# cta: the line at the bottom of the card.
-# Add target: "_blank" for tools outside obis.org.
 - title: "OBIS Mapper"
-  cta: "Explore the OBIS Mapper"
   url: "https://mapper.obis.org/"
-  target: "_blank"
+  guide: "https://manual.obis.org/access.html#mapper"
   image: "/images/tools/mapper.jpg"
   description: "Map species occurrences from across OBIS. Filter by species, dataset, area, time or depth, combine layers, and download the records you need."
 
 - title: "OBIS Species Distribution Models"
-  cta: "Explore the OBIS Species Distribution Models"
   url: "https://shiny.obis.org/distmaps/"
-  target: "_blank"
+  guide: "https://iobis.github.io/mpaeu_docs/understanding.html"
   image: "/images/tools/species-distribution-models.jpg"
   description: "See where conditions are suitable for thousands of marine species in European waters, today and under future climate scenarios. Developed as part of the MPA Europe project."
 
 - title: "eDNA Expeditions Platform"
-  cta: "Explore the eDNA Expeditions Platform"
   url: "https://platform.ednaexpeditions.org/"
-  target: "_blank"
   image: "/images/tools/edna-expeditions-platform.jpg"
   description: "Follow environmental DNA samples from collection to species detection, and explore the results from participating marine sites around the world."
 
 - title: "High Seas Biodiversity"
-  cta: "Explore High Seas Biodiversity"
   url: "/?product=highseas"
   image: "/images/tools/high-seas-biodiversity.jpg"
   description: "Find out what is known about life beyond national jurisdiction: species recorded, threatened species, and where data has been collected in each ocean region."
 
 - title: "National Profiles"
-  cta: "Explore the National Profiles"
   url: "/?product=national"
   image: "/images/tools/national-profiles.jpg"
   description: "Choose a country to see the species recorded in its national waters, the threatened species among them, and the datasets and institutions behind the records."
 
 - title: "OBIS Search"
-  cta: "Explore OBIS Search"
   url: "/search"
+  guide: "https://manual.obis.org/access.html#obis-homepage-and-dataset-pages"
   image: "/images/tools/search.jpg"
   description: "Look up a species, dataset, area or country. Each has its own page, with a map and statistics on the records available in OBIS."
 
 - title: "eDNA Expeditions Dashboard 2022‑2024"
-  cta: "Explore the eDNA Expeditions Dashboard"
   url: "https://shiny.obis.org/edna-dashboard/"
-  target: "_blank"
   image: "/images/tools/edna-expeditions-dashboard.jpg"
   description: "Discover the marine species detected in water samples collected by citizen scientists at UNESCO marine World Heritage sites during the first phase of eDNA Expeditions."
 
 - title: "OBIS API"
-  cta: "Explore the OBIS API"
   url: "https://api.obis.org/"
-  target: "_blank"
+  guide: "https://manual.obis.org/access.html#api"
   image: "/images/tools/api.jpg"
   description: "Query occurrences, species checklists, datasets and statistics from your own scripts and applications. The documentation lets you try each request in your browser."
 
 - title: "OBIS Products Catalog"
-  cta: "Explore the OBIS Products Catalog"
   url: "https://products.obis.org/"
-  target: "_blank"
+  guide: "https://products.obis.org/docs/searching/"
   image: "/images/tools/products-catalog.jpg"
   description: "Browse software, datasets, models and publications built on OBIS data, including the robis and pyobis packages for R and Python."
