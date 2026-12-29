@@ -387,8 +387,8 @@ section {
 
 /* Slightly larger than the titles of other cards, with more space around */
 .tool-card .card-title {
-    margin-top: 0.5rem;
-    margin-bottom: 0.875rem;
+    margin-top: 18px; /* 34px with the padding of the card body */
+    margin-bottom: 24px;
 }
 
 .tool-card .card-title a {
