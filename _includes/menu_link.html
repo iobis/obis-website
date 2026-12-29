@@ -1,0 +1,19 @@
+{%- comment -%}
+  Renders one menu or footer entry from _config.yml.
+  An entry with coming_soon: true (or no url) is shown in grey as plain text,
+  not as a link; screen readers hear "coming soon". To publish it, add its url
+  and delete the coming_soon line.
+  Parameters: entry (the entry), class (CSS classes for the link or text),
+  title (optional, replaces the entry's title).
+  An entry may have a button (a Bootstrap button style such as primary or
+  outline-primary), which replaces the class.
+{%- endcomment -%}
+{%- assign menu_entry = include.entry -%}
+{%- assign menu_title = include.title | default: menu_entry.title -%}
+{%- assign menu_class = include.class -%}
+{%- if menu_entry.button %}{% assign menu_class = "btn btn-" | append: menu_entry.button %}{% endif -%}
+{%- if menu_entry.coming_soon or menu_entry.url == nil -%}
+<span class="{{ menu_class }} disabled" aria-disabled="true" title="Coming soon">{{ menu_title }}<span class="visually-hidden"> (coming soon)</span></span>
+{%- else -%}
+<a class="{{ menu_class }}" href="{{ menu_entry.url }}"{% if menu_entry.target %} target="{{ menu_entry.target }}" rel="noopener"{% endif %}>{{ menu_title }}</a>
+{%- endif -%}

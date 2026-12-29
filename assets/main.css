@@ -36,6 +36,14 @@ body {
     margin-top: auto;
 }
 
+/* Phones: more room between the content and the screen edges */
+@media (max-width: 575.98px) {
+    .container,
+    .container-xl {
+        --bs-gutter-x: 3rem;
+    }
+}
+
 #logos img {
     height: 40px;
 }
@@ -62,6 +70,239 @@ code {
 
 a, .nav-link, .nav-link:hover {
     color: #000000;
+}
+
+.navbar-nav .nav-link {
+    white-space: nowrap;
+}
+
+/* An open menu item is bold. The label reserves the width of its bold
+   version, so opening a menu does not shift the other items. */
+.nav-label {
+    display: inline-flex;
+    flex-direction: column;
+}
+
+@media (min-width: 1200px) {
+    .nav-label {
+        align-items: center;
+    }
+}
+
+.nav-label::after {
+    content: attr(data-label);
+    font-weight: bold;
+    height: 0;
+    visibility: hidden;
+    overflow: hidden;
+    user-select: none;
+    pointer-events: none;
+}
+
+.dropdown-toggle.show .nav-label {
+    font-weight: bold;
+}
+
+/* Menu dropdowns: light grey fill, no outline */
+.navbar .dropdown-menu {
+    --bs-dropdown-bg: var(--light-grey);
+    --bs-dropdown-border-width: 0;
+    --bs-dropdown-link-hover-bg: transparent;
+    --bs-dropdown-link-active-bg: transparent;
+    --bs-dropdown-link-active-color: var(--bs-dropdown-link-color);
+}
+
+/* Menu items: bold, a chevron in front, underlined on hover and keyboard focus.
+   Footer links have the same chevron. It is inline-block so that it is not
+   underlined. */
+.navbar .dropdown-item {
+    font-weight: bold;
+}
+
+.navbar .dropdown-item::before,
+.footer-link::before {
+    content: "›";
+    display: inline-block;
+    width: 0.9em;
+}
+
+.navbar .dropdown-item:hover,
+.navbar .dropdown-item:focus-visible {
+    text-decoration: underline;
+}
+
+/* On wide screens each menu opens a full-width panel below the menu row:
+   the menu title and its description on the left, the items in two columns
+   on the right. Every panel has the height of the longest one: --menu-rows
+   is set in header.html, each row being 2.25rem tall. */
+@media (min-width: 1200px) {
+    .navbar .dropdown {
+        position: static;
+    }
+
+    .navbar .menu-panel {
+        left: 0;
+        right: 0;
+        top: 100%;
+        margin-top: 0;
+        border-radius: 0;
+        padding: 2rem 0 4rem;
+        /* Tall enough to cover the "Search our data" block on the home page */
+        min-height: 32rem;
+    }
+
+    .menu-panel-inner {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        column-gap: 3rem;
+        min-height: calc(var(--menu-rows) * 2.25rem);
+    }
+
+    /* Same size and weight as the home page headings, such as "Search our data" */
+    .menu-panel-title {
+        font-size: 2rem;
+        font-weight: 500;
+        line-height: 1.2;
+        margin-bottom: 0.75rem;
+    }
+
+    .menu-panel-description {
+        font-size: 1.125rem;
+        line-height: 1.35;
+        color: var(--bs-secondary-color);
+        margin-bottom: 0;
+        max-width: 24rem;
+    }
+
+    .menu-panel-links {
+        column-count: 2;
+        column-gap: 3rem;
+        align-self: start;
+    }
+
+    .menu-panel-links li {
+        break-inside: avoid;
+    }
+
+    .navbar .menu-panel .dropdown-item {
+        padding: 0.3rem 0;
+    }
+}
+
+/* Small screens: the menu button reads "Menu" next to the icon, sits level
+   with the top of the logo, and its icon turns into a cross when the menu
+   is open. The open menu has more room between its entries: menu titles in
+   bold, their items in regular weight. */
+@media (max-width: 1199.98px) {
+    .navbar > .container {
+        align-items: flex-start;
+    }
+
+    .navbar-toggler {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        border: 0;
+        padding: 0;
+        margin-top: var(--bs-navbar-brand-padding-y);
+        color: var(--bs-body-color);
+    }
+
+    .navbar-toggler:focus {
+        box-shadow: none;
+    }
+
+    .navbar-toggler:focus-visible {
+        outline: 2px solid var(--bs-body-color);
+        outline-offset: 4px;
+    }
+
+    .navbar-toggler-label {
+        font-size: 1rem;
+        font-weight: bold;
+    }
+
+    /* Larger icon with thicker, darker bars */
+    .navbar-toggler-icon {
+        width: 2.25rem;
+        height: 2.25rem;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%2833, 37, 41, 1%29' stroke-linecap='butt' stroke-miterlimit='10' stroke-width='2.75' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+    }
+
+    /* The cross is Bootstrap's close icon, in the colour of the menu bars */
+    .navbar-toggler[aria-expanded="true"] .navbar-toggler-icon {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='rgba%2833, 37, 41, 1%29'%3e%3cpath d='M.293.293a1 1 0 0 1 1.414 0L8 6.586 14.293.293a1 1 0 1 1 1.414 1.414L9.414 8l6.293 6.293a1 1 0 0 1-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L6.586 8 .293 1.707a1 1 0 0 1 0-1.414'/%3e%3c/svg%3e");
+        background-size: 1.4rem;
+    }
+
+    .navbar-collapse {
+        margin-top: 1.5rem;
+    }
+
+    .main-menu > .nav-item > .nav-link {
+        font-weight: bold;
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+    }
+
+    .navbar .dropdown-menu {
+        margin-bottom: 0.5rem;
+        padding: 0.5rem 0;
+    }
+
+    .navbar .dropdown-item {
+        font-weight: normal;
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+    }
+}
+
+/* Search and Admin buttons, after the main menu */
+.nav-top-right .btn {
+    margin-left: 0.5rem;
+}
+
+/* Same size in every state: the site-wide .btn:hover rule would enlarge it */
+.nav-top-right .btn,
+.nav-top-right .btn:hover,
+.nav-top-right .btn:focus,
+.nav-top-right .btn:focus-visible,
+.nav-top-right .btn:active {
+    padding: 0.2rem 0.6rem;
+    font-size: 0.875rem;
+    min-width: 0;
+}
+
+/* A Search or Admin entry without a link (Admin for now) is not faded */
+.nav-top-right .btn.disabled {
+    opacity: 1;
+}
+
+/* Small screens: Search and Admin look like the other menu entries. The
+   !important overrides the site-wide .btn background. */
+@media (max-width: 1199.98px) {
+    .navbar .nav-top-right .btn,
+    .navbar .nav-top-right .btn:hover,
+    .navbar .nav-top-right .btn:focus,
+    .navbar .nav-top-right .btn:focus-visible,
+    .navbar .nav-top-right .btn:active,
+    .navbar .nav-top-right .btn.disabled {
+        display: block;
+        margin: 0;
+        padding: 1rem 0;
+        font-size: 1rem;
+        font-weight: bold;
+        text-align: left;
+        color: #000000;
+        background-color: transparent !important;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .navbar .nav-top-right .btn:hover {
+        text-decoration: underline;
+    }
 }
 
 #map {
@@ -192,6 +433,19 @@ section {
     cursor: not-allowed;
     opacity: 0.7;
     border-color: var(--tags);
+}
+
+/* Blue outline, white fill (for example the Admin button in the menu). The
+   !important overrides the site-wide .btn background. */
+.btn-outline-primary,
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-outline-primary:focus-visible,
+.btn-outline-primary:active,
+.btn-outline-primary.disabled {
+    background-color: #ffffff !important;
+    color: var(--tags);
+    border: 1px solid var(--tags);
 }
 
 .badge-download {
@@ -577,6 +831,50 @@ h1 + .badge-mapper {
 #newsletter {
     color: #ffffff;
     opacity: 0.7;
+}
+
+.footer-statement {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    opacity: 0.7;
+}
+
+.footer-follow {
+    opacity: 0.7;
+}
+
+.footer-links {
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 0.875rem;
+    gap: 0.25rem 1.25rem;
+}
+
+.footer-link {
+    color: #ffffff;
+    opacity: 0.7;
+    text-decoration: none;
+}
+
+.footer-link:hover {
+    color: #ffffff;
+    opacity: 1;
+}
+
+.footer-link.disabled {
+    opacity: 0.5;
+}
+
+/* Small screens: one link per line, each with a tap area at least 44px tall */
+@media (max-width: 767.98px) {
+    .footer-links {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .footer-link {
+        display: block;
+        padding: 0.75rem 0;
+    }
 }
 
 .usecase-category-tile {

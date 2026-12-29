@@ -1,62 +1,54 @@
 <!--# include virtual="/runtime/status-banner.inc" -->
 
-  <nav class="navbar navbar-expand-lg navbar-light">
+  <nav class="navbar navbar-expand-xl navbar-light">
     <div class="container">
       <a class="navbar-brand" href="/">
         <img src="/images/IOC_OBIS_logo_b.png" style="height: 67px;" alt="IOC-OBIS" />
       </a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false">
+        <span class="navbar-toggler-label">Menu</span>
+        <span class="navbar-toggler-icon" aria-hidden="true"></span>
       </button>
 
       <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-          {% for item in site.menu %}
-          <li class="nav-item">
-            {% if item.subitems %}
+        <div class="ms-auto d-xl-flex align-items-center">
+          {%- assign menu_rows = 0 %}
+          {%- for item in site.menu %}{% if item.subitems.size > menu_rows %}{% assign menu_rows = item.subitems.size %}{% endif %}{% endfor %}
+          {%- comment %} Rows of the longest menu panel, its items being in two columns: sets the height of every panel {% endcomment %}
+          {%- assign menu_rows = menu_rows | plus: 1 | divided_by: 2 %}
+          <ul class="navbar-nav main-menu" style="--menu-rows: {{ menu_rows }};">
+            {%- for item in site.menu %}
+            {%- if item.subitems %}
             <li class="nav-item dropdown">
-              <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                {{ item.title }}
-              </a>
-              <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-              {% for subitem in item.subitems %}
-                <li><a class="dropdown-item" href="{{ subitem.url }}"{% if subitem.target %} target="{{ subitem.target }}"{% endif %}>{{ subitem.title }}</a></li>
-              {% endfor %}
-            </ul>
-            {% else %}
-            <a class="nav-link" href="{{ item.url }}">{{ item.title }}</a>
-            {% endif %}
-          </li>
-          {% endfor %}
-          <li class="nav-item ms-2">
-            <a class="btn btn-primary nav-link" href="/search">Search</a>
-          </li>
-        </ul>
+              <a class="nav-link dropdown-toggle" href="#" id="menu-{{ forloop.index }}" role="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="nav-label" data-label="{{ item.title }}">{{ item.title }}</span></a>
+              <div class="dropdown-menu menu-panel" aria-labelledby="menu-{{ forloop.index }}">
+                <div class="container-xl menu-panel-inner">
+                  <div class="menu-panel-intro d-none d-xl-block">
+                    <p class="menu-panel-title">{{ item.title }}</p>
+                    {%- if item.description %}
+                    <p class="menu-panel-description">{{ item.description }}</p>
+                    {%- endif %}
+                  </div>
+                  <ul class="menu-panel-links list-unstyled mb-0">
+                    {%- for subitem in item.subitems %}
+                    <li>{% include menu_link.html entry=subitem class="dropdown-item" %}</li>
+                    {%- endfor %}
+                  </ul>
+                </div>
+              </div>
+            </li>
+            {%- else %}
+            <li class="nav-item">{% include menu_link.html entry=item class="nav-link" %}</li>
+            {%- endif %}
+            {%- endfor %}
+          </ul>
+          <ul class="navbar-nav nav-top-right align-items-xl-center mb-2 mb-xl-0" aria-label="Search and admin">
+            {%- for item in site.menu_top_right %}
+            <li class="nav-item">{% include menu_link.html entry=item class="nav-link" %}</li>
+            {%- endfor %}
+          </ul>
+        </div>
       </div>
-
-      <!-- <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-          <li class="nav-item">
-            <a class="nav-link" href="#">About</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#">Contribute</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#">Data</a>
-          </li>
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              Resources
-            </a>
-            <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-              <li><a class="dropdown-item" href="#">Manual</a></li>
-              <li><a class="dropdown-item" href="#">Outreach</a></li>
-              <li><a class="dropdown-item" href="#">Publications</a></li>
-            </ul>
-          </li>
-        </ul>
-      </div> -->
 
     </div>
   </nav>
