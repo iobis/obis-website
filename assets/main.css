@@ -1140,40 +1140,8 @@ a.meeting-badge {
 
 /* ── FAQ ─────────────────────────────────────────────── */
 
-.faq-hero {
-    text-align: center;
-    padding: 2.5rem 0 2.25rem;
-}
-
-.faq-hero-title {
-    font-size: 2rem;
-    font-weight: 700;
-    margin-bottom: 2.5rem;
-}
-
-.faq-hero-subtitle {
-    color: #6c757d;
-    line-height: 1.4;
-    margin-bottom: 0.9rem;
-}
-
-.faq-hero-note {
-    color: #6c757d;
-    font-size: 0.68rem;
-    line-height: 1.8;
-    max-width: 640px;
-    margin: 1.75rem auto 0;
-}
-
-.faq-hero-note .faq-pill {
-    font-size: 0.56rem;
-    padding: 0.24rem 0.52rem;
-    margin-right: 0.15rem;
-}
-
-.faq-search-wrap {
+.faq-search-form {
     max-width: 720px;
-    margin: 0 auto;
 }
 
 .faq-card {
