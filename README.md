@@ -32,6 +32,20 @@ This repository has two deployment targets:
 3. Review your changes on the dev site.
 4. When ready for production, open a pull request from `dev` into `master`. Once merged, the production site will update automatically (`Deploy to server (PROD)`).
 
+### Staging settings (dev.obis.org only)
+
+`_config_staging.yml` sets `staging: true`. Only `docker-compose.dev.yml` loads it, so these changes apply to dev.obis.org and never to obis.org, even after `dev` is merged into `main`:
+
+- a banner saying that this is a test version, with a link to obis.org (`_includes/staging_banner.html`)
+- a `noindex` tag on every page and a restrictive `robots.txt`
+- no Google Analytics
+
+To see them locally:
+
+```bash
+bundle exec jekyll serve --config _config.yml,_config_dev.yml,_config_staging.yml
+```
+
 ### Status banner (outages / notices)
 
 Nginx can inject a site-wide banner from a file on the server without rebuilding the site. The file is mounted from `runtime/` into the nginx container.
