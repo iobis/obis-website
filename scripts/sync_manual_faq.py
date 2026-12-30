@@ -40,6 +40,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FAQS = ROOT / "_general_faqs"
 IGNORED_LINKS = ROOT / "scripts" / "manual_faq_ignored_links.txt"
+COUNTER = ROOT / "sources_general-faq" / "LAST_NUMBER"
+_branch_warning_shown = False
 GLOSSARY_SCRIPT = ROOT / ".claude/skills/obis-faq-builder/scripts/add_glossary_links.py"
 RAW_URL = "https://raw.githubusercontent.com/iobis/manual/master/FAQ.qmd"
 COMMIT_API = "https://api.github.com/repos/iobis/manual/commits?path=FAQ.qmd&per_page=1"
@@ -264,8 +266,31 @@ def link_answer(target):
 
 
 def next_number():
+    """Next free entry number. Conversations and entries share one numbering, so the number
+    is one above the highest of: the entries in _general_faqs/, the counter
+    sources_general-faq/LAST_NUMBER, and the faq/NNN-... branches on GitHub (entries that
+    are awaiting validation and are not in the local copy). The counter is then updated."""
     nums = [int(p.name[:3]) for p in FAQS.glob("*.md") if p.name[:3].isdigit()]
-    return max(nums) + 1
+    if COUNTER.exists():
+        m = re.search(r"\d+", COUNTER.read_text())
+        if m:
+            nums.append(int(m.group(0)))
+    global _branch_warning_shown
+    try:
+        res = subprocess.run(["git", "-C", str(ROOT), "ls-remote", "--heads", "origin", "faq/*"],
+                             capture_output=True, text=True, timeout=30)
+        listed = res.returncode == 0
+        nums += [int(n) for n in re.findall(r"refs/heads/faq/(\d{3})-", res.stdout)]
+    except Exception:  # noqa: BLE001
+        listed = False
+    if not listed and not _branch_warning_shown:
+        print("Warning: could not list the faq/ branches on GitHub (no network, no access or no "
+              "origin remote). Check the open faq-validation pull requests before using the new numbers.")
+        _branch_warning_shown = True
+    number = max(nums, default=0) + 1
+    if COUNTER.exists():
+        COUNTER.write_text(f"{number:03d}\n")
+    return number
 
 
 def create_entry(item, commit):
@@ -398,6 +423,11 @@ def main():
     # ---- apply
     if a.apply:
         print()
+        if not entries:
+            print("No entry from the OBIS Manual was found in _general_faqs/ in this copy, so every "
+                  "Manual question would be created again. Nothing was written: check that the right "
+                  "branch is checked out.")
+            return 1
         for it in report["new"]:
             print("Created", create_entry(it, commit).name)
         for e, it in report["retargeted"]:
