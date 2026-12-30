@@ -1,10 +1,23 @@
 #!/usr/bin/env bash
-# Validate all _general_faqs/*.md entries and push to origin.
-# Fails loudly on any validation error; never pushes an invalid entry.
+# Check the General FAQ entries. This script only checks: it changes no file,
+# makes no commit, pushes nothing and deletes nothing.
+#
+# Usage:
+#   bash scripts/publish.sh                      check every entry in _general_faqs/
+#   bash scripts/publish.sh _general_faqs/NNN-short-title.md [...]
+#                                                check only the entries given
+#
+# An entry passes when every required field is present and no editorial flag
+# (VERIFY, TODO, FIXME, EDITORIAL NOTE) is left. The script also refuses two
+# entries that share the same number. Exit code: 0 when all checks pass, 1 otherwise.
+#
+# Publishing is done by hand afterwards: one branch and one pull request per entry
+# (see "OBIS General FAQ: how entries are made, published and validated").
 
 set -euo pipefail
 
-FAQS_DIR="$(cd "$(dirname "$0")/.." && pwd)/_general_faqs"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+FAQS_DIR="$ROOT/_general_faqs"
 ERRORS=0
 
 required_fields=(question category tags answerer sources date_added date_updated pinned)
@@ -16,20 +29,53 @@ if [[ ! -d "$FAQS_DIR" ]]; then
 fi
 
 shopt -s nullglob
-files=("$FAQS_DIR"/*.md)
+all_files=("$FAQS_DIR"/*.md)
 
-if [[ ${#files[@]} -eq 0 ]]; then
-  echo "No entries found in _general_faqs/: nothing to publish." >&2
+# Checked before any use of the array: bash 3.2 (macOS) treats an empty array as unset.
+if [[ ${#all_files[@]} -eq 0 ]]; then
+  echo "No entries found in _general_faqs/: nothing to check." >&2
   exit 1
 fi
 
-echo "Validating ${#files[@]} FAQ entries..."
+if [[ $# -gt 0 ]]; then
+  files=()
+  for arg in "$@"; do
+    if [[ "$arg" == -* ]]; then
+      echo "ERROR: unknown option $arg. This script only checks entries and takes no option." >&2
+      exit 1
+    fi
+    if [[ ! -f "$arg" ]]; then
+      echo "ERROR: file not found: $arg" >&2
+      exit 1
+    fi
+    files+=("$arg")
+  done
+  scope="${#files[@]} FAQ entr$([[ ${#files[@]} -eq 1 ]] && echo y || echo ies) (of ${#all_files[@]})"
+else
+  files=("${all_files[@]}")
+  scope="${#files[@]} FAQ entries"
+fi
+
+if [[ ${#files[@]} -eq 0 ]]; then
+  echo "No entries found in _general_faqs/: nothing to check." >&2
+  exit 1
+fi
+
+echo "Checking $scope..."
 
 for f in "${files[@]}"; do
   name="$(basename "$f")"
   file_errors=0
 
-  # Check required fields
+  # File name: NNN-short-title.md
+  if [[ ! "$name" =~ ^[0-9]{3}-.+\.md$ ]]; then
+    echo "  $name:"
+    echo "    BAD file name: expected NNN-short-title.md" >&2
+    file_errors=$(( file_errors + 1 ))
+    ERRORS=$(( ERRORS + 1 ))
+  fi
+
+  # Required fields
   for field in "${required_fields[@]}"; do
     if ! grep -qE "^${field}:" "$f"; then
       if [[ $file_errors -eq 0 ]]; then echo "  $name:"; fi
@@ -39,7 +85,7 @@ for f in "${files[@]}"; do
     fi
   done
 
-  # Check for unresolved editorial flags
+  # Unresolved editorial flags
   for flag in "${editorial_flags[@]}"; do
     if grep -qF "$flag" "$f"; then
       if [[ $file_errors -eq 0 ]]; then echo "  $name:"; fi
@@ -50,47 +96,25 @@ for f in "${files[@]}"; do
   done
 done
 
+# Two entries must never share a number (always checked on the whole folder).
+dupes="$(for f in "${all_files[@]}"; do basename "$f" | cut -c1-3; done | sort | uniq -d)"
+if [[ -n "$dupes" ]]; then
+  for num in $dupes; do
+    echo "  DUPLICATE entry number $num:" >&2
+    for f in "$FAQS_DIR/$num"-*.md; do echo "    $(basename "$f")" >&2; done
+    ERRORS=$(( ERRORS + 1 ))
+  done
+fi
+
 if [[ $ERRORS -gt 0 ]]; then
   echo ""
-  echo "Validation failed: $ERRORS error(s) found. Fix them before publishing." >&2
+  echo "Check failed: $ERRORS error(s) found. Fix them and run the check again." >&2
   exit 1
 fi
 
-echo "All entries valid."
-echo ""
-
-# Stage, commit, and push
-git -C "$(dirname "$FAQS_DIR")" add _general_faqs/ general_faq-search.json
-git -C "$(dirname "$FAQS_DIR")" commit -m "Publish FAQ entries"
-git -C "$(dirname "$FAQS_DIR")" push
-
-echo "Done. Jekyll will rebuild and entries will be live shortly."
-
-# Remove raw source conversations that have now been published.
-# Usage: scripts/publish.sh [--yes]   (--yes skips the confirmation prompt)
-ROOT="$(dirname "$FAQS_DIR")"
-SOURCES_DIR="$ROOT/sources_general-faq"
-if [[ -d "$SOURCES_DIR" ]]; then
-  to_delete=()
-  while IFS= read -r num; do
-    [[ "$num" =~ ^[0-9]+$ ]] || continue
-    [[ -d "$SOURCES_DIR/$num" ]] && to_delete+=("$num")
-  done < <(sed -n 's/^sources:[[:space:]]*\[\(.*\)\].*/\1/p' "${files[@]}" | tr ',' '\n' | tr -d ' "'"'"'' | sort -u)
-
-  if [[ ${#to_delete[@]} -gt 0 ]]; then
-    echo ""
-    echo "Raw source folders for published entries:"
-    printf '  sources_general-faq/%s\n' "${to_delete[@]}"
-    if [[ "${1:-}" == "--yes" ]]; then
-      answer=y
-    else
-      read -r -p "Delete these folders? [y/N] " answer
-    fi
-    if [[ "$answer" =~ ^[Yy]$ ]]; then
-      for num in "${to_delete[@]}"; do rm -rf "${SOURCES_DIR:?}/$num"; done
-      echo "Deleted ${#to_delete[@]} source folder(s)."
-    else
-      echo "Kept source folders."
-    fi
-  fi
+if [[ $# -gt 0 ]]; then
+  echo "All checked entries valid."
+else
+  echo "All entries valid."
 fi
+echo "Nothing was committed or pushed. Next: create the faq/NNN-short-title branch and open the pull request."
