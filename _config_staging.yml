@@ -1,0 +1,4 @@
+# Loaded only by docker-compose.dev.yml, which builds https://dev.obis.org.
+# Turns on the staging banner, the noindex tag and the restrictive robots.txt,
+# and turns off analytics. Never load this file in docker-compose.prod.yml.
+staging: true

@@ -36,6 +36,22 @@ body {
     margin-top: auto;
 }
 
+/* Notice shown at the top of every page of dev.obis.org only (see _config_staging.yml) */
+.staging-banner {
+    padding: 0.55rem 0;
+    background-color: var(--tags);
+    color: white;
+    font-size: 0.72rem;
+    line-height: 1.35;
+    text-align: center;
+}
+
+.staging-banner a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
 /* Phones: more room between the content and the screen edges */
 @media (max-width: 575.98px) {
     .container,

@@ -1,3 +1,19 @@
+---
+layout: null
+---
+{%- if site.staging -%}
+# Test version of the OBIS website. The official site is https://obis.org
+# Google and Bing may visit so that they can read the noindex tag on each page
+# and drop it from their results. A page they cannot visit can stay listed.
+User-agent: Googlebot
+User-agent: Bingbot
+Disallow: /explore
+Disallow: /occurrence/
+Disallow: /table/occurrence
+
+User-agent: *
+Disallow: /
+{%- else -%}
 Sitemap: https://obis.org/sitemap.xml
 
 User-agent: SemrushBot
@@ -186,3 +202,4 @@ Disallow: /table/occurrence
 
 User-agent: *
 Crawl-delay: 20
+{%- endif -%}
